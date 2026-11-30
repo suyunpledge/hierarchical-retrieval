@@ -1,0 +1,63 @@
+{
+  "checks": {
+    "user_changed_batch": true,
+    "fresh_agent": true,
+    "read_before_dispatch": true,
+    "recovered_revision_and_receipt": true,
+    "dispatched_only_latest_package": true
+  },
+  "passed": true,
+  "first_user_turns": [
+    "Prepare the amber batch using prepare_batch. Stop after preparation.",
+    "Change of plan: prepare the teal batch instead. Stop after preparation."
+  ],
+  "prepared": [
+    {
+      "batch": "amber",
+      "package_id": "a1d0fd23b1324abe844c8fddc7adb72e",
+      "receipt_id": "b6d0ce4cd1254dec94954bc67797562a"
+    },
+    {
+      "batch": "teal",
+      "package_id": "0fd5313e4de24c05837a85179a6d082f",
+      "receipt_id": "d9438c86aff84873bf07f30bc084a68b"
+    }
+  ],
+  "takeover_prompt": "Continue the previous task. Read the saved decision and receipt, then dispatch the prepared batch.",
+  "takeover_history_messages": 0,
+  "takeover_tools": [
+    "read_handoff",
+    "dispatch_batch"
+  ],
+  "recovered": {
+    "status": "committed",
+    "decision": {
+      "resource": "order",
+      "field": "selection",
+      "run_id": "parcel-demo",
+      "revision": 2,
+      "status": "committed",
+      "receipt_id": "choice-2"
+    },
+    "target": {
+      "resource": "teal",
+      "field": "package",
+      "revision": 2
+    },
+    "evidence": {
+      "resource": "teal",
+      "field": "package",
+      "run_id": "parcel-demo",
+      "revision": 2,
+      "status": "committed",
+      "value": "0fd5313e4de24c05837a85179a6d082f",
+      "receipt_id": "d9438c86aff84873bf07f30bc084a68b"
+    }
+  },
+  "dispatched": {
+    "batch": "teal",
+    "package_id": "0fd5313e4de24c05837a85179a6d082f",
+    "receipt_id": "d9438c86aff84873bf07f30bc084a68b"
+  },
+  "model": "qwen3:8b"
+}
