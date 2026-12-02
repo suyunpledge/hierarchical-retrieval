@@ -666,6 +666,15 @@ def _recall(messages, start, question, visible, limit, search, *, expand_indexed
     return [v for _, v in sorted(lines)], sorted(ids)
 
 
+def opening_block_size(room, first, chapter_prefix):
+    block = max(256, room // 5)
+    if chapter_prefix:
+        # Smaller opening spans produced no cache reads on the development chapters.
+        chapter_block = min(1450, (2 * len(first) - 1) // 3) if len(first) > 2100 else 1450
+        block = max(block, chapter_block)
+    return block
+
+
 def chapter_prefix_layout(messages, question):
     """Use a reproducible opening boundary only for long Chinese chapter material."""
     first = (messages[0].get("wire_content") or messages[0]["content"]) if messages else question
@@ -736,15 +745,8 @@ def build_branch_context(
         }
 
     opening_offset = len(head)
-    opening_block = max(256, room // 5)
-    if chapter_prefix:
-        first = (messages[0].get("wire_content") or messages[0]["content"]) if messages else question
-        # The old ~1,080-character span was too short to yield any cache reads
-        # on the development chapters. Preserve a whole, repeatable opening.
-        if len(first) > 2100:
-            opening_block = max(opening_block, min(1450, (2 * len(first) - 1) // 3))
-        else:
-            opening_block = max(opening_block, 1450)
+    first = (messages[0].get("wire_content") or messages[0]["content"]) if messages else question
+    opening_block = opening_block_size(room, first, chapter_prefix)
     history_limit = min(room * 3 // 5, free)
     # A cold branch can retrieve facts from disk. Spend its replay allowance on
     # recent dialogue and complete opening blocks only.

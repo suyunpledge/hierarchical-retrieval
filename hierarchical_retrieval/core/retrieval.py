@@ -909,9 +909,10 @@ class HierarchicalRetrieval:
 
     def flush(self) -> None:
         """将三级向量索引中的待持久化变更统一刷盘。"""
-        self.cloud_cache.flush()
-        self.key_sentence_lib.flush()
-        self.topic_manager.flush()
+        with self._ingest_lock:
+            self.cloud_cache.flush()
+            self.key_sentence_lib.flush()
+            self.topic_manager.flush()
 
     # ── 辅助 ──────────────────────────────────────────────
 

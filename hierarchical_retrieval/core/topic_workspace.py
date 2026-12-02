@@ -102,7 +102,8 @@ def _evidence_anchor(text, reference):
 
 
 class TopicWorkspaceStore:
-    def __init__(self, storage_root):
+    def __init__(self, storage_root, *, agent_id=None):
+        self.agent_id = _identifier(agent_id, "agent_id") if agent_id is not None else None
         folder = Path(storage_root)
         folder.mkdir(parents=True, exist_ok=True)
         self.path = folder / "topic_workspaces.sqlite3"
@@ -112,9 +113,26 @@ class TopicWorkspaceStore:
                 CREATE TABLE IF NOT EXISTS topic_workspaces (
                     workspace TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0,
                     trail TEXT NOT NULL DEFAULT '[]', pending TEXT);
+                CREATE TABLE IF NOT EXISTS topic_agent_cursors (
+                    workspace TEXT NOT NULL, agent TEXT NOT NULL, revision INTEGER NOT NULL,
+                    trail TEXT NOT NULL, pending TEXT, PRIMARY KEY(workspace,agent));
+                CREATE TABLE IF NOT EXISTS topic_agent_bookmarks (
+                    workspace TEXT NOT NULL, agent TEXT NOT NULL, topic TEXT NOT NULL,
+                    position TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '',
+                    focus_revision INTEGER, source_revision INTEGER, scene TEXT, edition TEXT,
+                    PRIMARY KEY(workspace,agent,topic));
+                CREATE TABLE IF NOT EXISTS topic_agent_events (
+                    workspace TEXT NOT NULL, topic TEXT NOT NULL, revision INTEGER NOT NULL,
+                    agent TEXT NOT NULL, request_id TEXT, PRIMARY KEY(workspace,topic,revision),
+                    UNIQUE(workspace,agent,request_id));
+                CREATE TABLE IF NOT EXISTS topic_agent_clarifications (
+                    workspace TEXT NOT NULL, agent TEXT NOT NULL, request_id TEXT NOT NULL,
+                    user TEXT, fingerprint TEXT, reply TEXT, PRIMARY KEY(workspace,agent,request_id));
                 CREATE TABLE IF NOT EXISTS topic_provider_cache (
                     workspace TEXT NOT NULL, topic TEXT NOT NULL, signature TEXT NOT NULL,
                     sent_at REAL NOT NULL, prefix_blocks INTEGER NOT NULL, PRIMARY KEY(workspace,topic));
+                CREATE TABLE IF NOT EXISTS topic_hot_prefix (
+                    workspace TEXT NOT NULL, topic TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY(workspace,topic));
                 CREATE TABLE IF NOT EXISTS topic_prefix_runs (
                     workspace TEXT NOT NULL, topic TEXT NOT NULL, signature TEXT NOT NULL,
                     sent_at REAL NOT NULL, missed_tokens INTEGER NOT NULL, tail_floor INTEGER NOT NULL, PRIMARY KEY(workspace,topic));
@@ -135,6 +153,17 @@ class TopicWorkspaceStore:
                     wire_content TEXT, source TEXT, request_id TEXT, fingerprint TEXT,
                     PRIMARY KEY(workspace,topic,revision), UNIQUE(workspace,request_id));
                 CREATE INDEX IF NOT EXISTS topic_recent_model_turns ON topic_events(workspace) WHERE kind='turn';
+                CREATE VIEW IF NOT EXISTS topic_active_reading_focus AS
+                    SELECT '' AS agent,f.* FROM topic_reading_focus f
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM topic_events e
+                        WHERE e.workspace=f.workspace AND e.topic=f.topic AND e.kind='turn'
+                            AND e.revision>f.revision AND NOT EXISTS (
+                                SELECT 1 FROM topic_agent_events a WHERE (a.workspace,a.topic,a.revision)
+                                    =(e.workspace,e.topic,e.revision)))
+                    UNION ALL
+                    SELECT agent,workspace,topic,focus_revision,source_revision,scene,edition
+                    FROM topic_agent_bookmarks WHERE focus_revision IS NOT NULL;
                 CREATE TABLE IF NOT EXISTS topic_message_refs (
                     workspace TEXT NOT NULL, topic TEXT NOT NULL, message_id INTEGER NOT NULL,
                     revision INTEGER NOT NULL, role TEXT NOT NULL,
@@ -152,6 +181,21 @@ class TopicWorkspaceStore:
                     workspace TEXT NOT NULL, topic TEXT NOT NULL, term TEXT NOT NULL, quote_id INTEGER NOT NULL,
                     PRIMARY KEY(workspace,topic,term,quote_id)) WITHOUT ROWID;
             """)
+            # Older stores held one receipt and one optional demand record per topic.
+            # Check inside a write transaction so concurrent openers migrate only once.
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='topic_cache_profiles'").fetchone():
+                    db.execute("""CREATE TABLE topic_cache_profiles (
+                        workspace TEXT NOT NULL, topic TEXT NOT NULL, signature TEXT NOT NULL,
+                        sent_at REAL NOT NULL, prefix_blocks INTEGER NOT NULL,
+                        missed_tokens INTEGER NOT NULL, tail_floor INTEGER NOT NULL,
+                        PRIMARY KEY(workspace,topic,signature))""")
+                    db.execute("""INSERT INTO topic_cache_profiles
+                        SELECT c.workspace,c.topic,c.signature,c.sent_at,c.prefix_blocks,
+                               coalesce(d.missed_tokens,0),coalesce(d.tail_floor,0)
+                        FROM topic_provider_cache c LEFT JOIN topic_prefix_runs d
+                        USING(workspace,topic,signature,sent_at)""")
 
     def _connect(self):
         db = sqlite3.connect(self.path, timeout=15)
@@ -164,9 +208,12 @@ class TopicWorkspaceStore:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
 
-    @staticmethod
-    def _state(db, workspace):
-        row = db.execute("SELECT * FROM topic_workspaces WHERE workspace=?", (workspace,)).fetchone()
+    def _state(self, db, workspace):
+        if self.agent_id is None:
+            row = db.execute("SELECT * FROM topic_workspaces WHERE workspace=?", (workspace,)).fetchone()
+        else:
+            row = db.execute("SELECT * FROM topic_agent_cursors WHERE workspace=? AND agent=?",
+                             (workspace, self.agent_id)).fetchone()
         if row is None:
             return 0, [], None
         return (
@@ -175,36 +222,43 @@ class TopicWorkspaceStore:
             json.loads(row["pending"]) if row["pending"] else None,
         )
 
-    @staticmethod
-    def _save_state(db, workspace, trail, pending=None):
+    def _save_state(self, db, workspace, trail, pending=None):
+        values = (json.dumps(trail, ensure_ascii=False), json.dumps(pending, ensure_ascii=False) if pending else None)
+        if self.agent_id is not None:
+            db.execute("""INSERT INTO topic_agent_cursors(workspace,agent,revision,trail,pending) VALUES(?,?,1,?,?)
+                          ON CONFLICT(workspace,agent) DO UPDATE SET revision=revision+1,
+                          trail=excluded.trail, pending=excluded.pending""", (workspace, self.agent_id, *values))
+            return
         db.execute(
             """INSERT INTO topic_workspaces(workspace,revision,trail,pending) VALUES(?,1,?,?)
             ON CONFLICT(workspace) DO UPDATE SET revision=revision+1, trail=excluded.trail, pending=excluded.pending""",
-            (
-                workspace,
-                json.dumps(trail, ensure_ascii=False),
-                json.dumps(pending, ensure_ascii=False) if pending else None,
-            ),
+            (workspace, *values),
         )
 
     @staticmethod
     def _ensure_branch(db, workspace, topic):
         db.execute("INSERT OR IGNORE INTO topic_branches(workspace,topic) VALUES(?,?)", (workspace, topic))
 
-    @staticmethod
-    def _metadata(db, workspace, topic):
-        row = db.execute(
-            "SELECT topic,revision,position,source FROM topic_branches WHERE workspace=? AND topic=?",
-            (workspace, topic),
-        ).fetchone()
+    def _branches(self, db, workspace, topic=None):
+        if self.agent_id is not None:
+            query = """SELECT b.topic,b.revision,coalesce(m.position,'') AS position,coalesce(m.source,'') AS source
+                       FROM topic_branches b LEFT JOIN topic_agent_bookmarks m
+                       ON (m.workspace,m.topic)=(b.workspace,b.topic) AND m.agent=? WHERE b.workspace=?"""
+            args = (self.agent_id, workspace)
+        else:
+            query = "SELECT b.topic,b.revision,b.position,b.source FROM topic_branches b WHERE b.workspace=?"
+            args = (workspace,)
+        if topic is not None:
+            return db.execute(query + " AND b.topic=?", (*args, topic))
+        return db.execute(query + " ORDER BY b.topic", args)
+
+    def _metadata(self, db, workspace, topic):
+        row = self._branches(db, workspace, topic).fetchone()
         return dict(row) if row else {"topic": topic, "revision": 0, "position": "", "source": ""}
 
     def _listing(self, db, workspace):
         revision, trail, pending = self._state(db, workspace)
-        rows = db.execute(
-            "SELECT topic,revision,position,source FROM topic_branches WHERE workspace=? ORDER BY topic",
-            (workspace,),
-        )
+        rows = self._branches(db, workspace)
         breadcrumb = self._snapshot(db, workspace, trail[-1], False)["breadcrumb"] if trail else [workspace]
         return {
             "current": trail[-1] if trail else None,
@@ -219,6 +273,18 @@ class TopicWorkspaceStore:
         with self._session() as db:
             return self._listing(db, workspace)
 
+    def _bookmark(self, db, workspace, topic, position, source):
+        if position is None and source is None:
+            return
+        if self.agent_id is None:
+            db.execute("""UPDATE topic_branches SET position=coalesce(?,position),source=coalesce(?,source)
+                          WHERE workspace=? AND topic=?""", (position,source,workspace,topic))
+        else:
+            db.execute("""INSERT INTO topic_agent_bookmarks(workspace,agent,topic,position,source)
+                          VALUES(?,?,?,coalesce(?,''),coalesce(?,'')) ON CONFLICT(workspace,agent,topic)
+                          DO UPDATE SET position=coalesce(?,position),source=coalesce(?,source)""",
+                       (workspace,self.agent_id,topic,position,source,position,source))
+
     def open_topic(self, workspace_id, topic, *, position=None, source=None):
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")
@@ -227,12 +293,7 @@ class TopicWorkspaceStore:
             _, trail, _ = self._state(db, workspace)
             if not trail or trail[-1] != topic:
                 trail.append(topic)
-            if position is not None or source is not None:
-                db.execute(
-                    """UPDATE topic_branches SET position=coalesce(?,position), source=coalesce(?,source)
-                    WHERE workspace=? AND topic=?""",
-                    (position, source, workspace, topic),
-                )
+            self._bookmark(db, workspace, topic, position, source)
             self._save_state(db, workspace, trail)
             return self._listing(db, workspace)
 
@@ -451,11 +512,20 @@ class TopicWorkspaceStore:
                 raise KeyError("message not found in topic")
             return dict(row)
 
-    def snapshot(self, workspace_id, topic, *, include_events=False):
+    def snapshot(self, workspace_id, topic, *, include_events=False, include_hot_prefix=False, include_cache_profiles=False):
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")
         with self._session() as db:
-            return self._snapshot(db, workspace, topic, include_events=include_events)
+            snapshot = self._snapshot(db, workspace, topic, include_events=include_events)
+            if include_cache_profiles:
+                rows = db.execute("""SELECT signature,sent_at,prefix_blocks,missed_tokens,tail_floor
+                                     FROM topic_cache_profiles WHERE workspace=? AND topic=?""", (workspace, topic))
+                snapshot["provider_cache_profiles"] = {row["signature"]: dict(row) for row in rows}
+            if include_hot_prefix:
+                row = db.execute("SELECT state FROM topic_hot_prefix WHERE workspace=? AND topic=?",
+                                 (workspace,topic)).fetchone()
+                snapshot["hot_prefix"] = json.loads(row[0]) if row else None
+            return snapshot
 
     def _snapshot(self, db, workspace, topic, include_messages=True, *, include_events=False):
         meta = self._metadata(db, workspace, topic)
@@ -463,10 +533,8 @@ class TopicWorkspaceStore:
         if not include_messages:
             return meta
         last_request = db.execute(
-            """SELECT c.signature,c.sent_at,c.prefix_blocks,coalesce(d.missed_tokens,0) AS missed_tokens,
-                          coalesce(d.tail_floor,0) AS tail_floor
-                   FROM topic_provider_cache c LEFT JOIN topic_prefix_runs d
-                   USING(workspace,topic,signature,sent_at) WHERE c.workspace=? AND c.topic=?""",
+            """SELECT signature,sent_at,prefix_blocks,missed_tokens,tail_floor FROM topic_cache_profiles
+               WHERE workspace=? AND topic=? ORDER BY rowid DESC LIMIT 1""",
             (workspace, topic),
         ).fetchone()
         meta["provider_cache"] = dict(last_request) if last_request else None
@@ -503,10 +571,9 @@ class TopicWorkspaceStore:
                     """SELECT 1 FROM (
                        SELECT topic FROM topic_events WHERE workspace=? AND kind='turn'
                        ORDER BY rowid DESC LIMIT 4
-                   ) recent JOIN topic_prefix_runs r ON r.workspace=? AND r.topic=recent.topic
-                   JOIN topic_provider_cache c USING(workspace,topic,signature,sent_at)
+                   ) recent JOIN topic_cache_profiles r ON r.workspace=? AND r.topic=recent.topic
                    WHERE r.topic<>? AND r.signature=? AND r.sent_at>? AND r.sent_at<=?
-                   AND r.tail_floor>0 AND c.prefix_blocks>0 LIMIT 1""",
+                   AND r.tail_floor>0 AND r.prefix_blocks>0 LIMIT 1""",
                     (workspace, workspace, topic, signature, since, now),
                 ).fetchone()
                 is not None
@@ -536,16 +603,38 @@ class TopicWorkspaceStore:
                 selected.append(topic)
         return selected
 
-    def route(self, workspace_id, text, *, topic=None, request_id=None, fingerprint=None, allow_reading=True):
+    def route(self, workspace_id, text, *, topic=None, request_id=None, fingerprint=None, allow_reading=True,
+              hot_prefix=False):
         workspace = _identifier(workspace_id, "workspace_id")
         if not isinstance(text, str) or not text.strip():
             raise ValueError("text must be nonempty")
         raw_text = text
+        anchor, observed = "", None
+        locate = hot_prefix or os.getenv("HR_LOCATED_CHAPTER_PREFIX") == "1"
+        if locate and allow_reading and topic is None:
+            from .implicit_followup import _CLUE
+            from . import scene_evidence
+
+            clue = _CLUE.search(text) if hot_prefix or scene_evidence.mode() else None
+            if clue:
+                question = scene_evidence.factual_question(text[clue.end():])
+                with self._session() as read:
+                    cursor_revision, _, pending_read = self._state(read, workspace)
+                    observed = (cursor_revision, self._content_revision(read, workspace))
+                    documents = scene_evidence.source_documents(read, workspace)
+                    bookmark = (scene_evidence.question_bookmark(read, workspace, question, agent_id=self.agent_id)
+                                if scene_evidence.resume_enabled() else None)
+                options = {}
+                if pending_read and pending_read.get("reading") and scene_evidence.pending_evidence_enabled():
+                    options["pending_question"] = pending_read["question"]
+                anchor = scene_evidence.paraphrase_anchor(clue[1].strip(), documents, question, bookmark=bookmark, **options)
         with self._session(write=True) as db:
             if request_id is not None:
                 previous = self._replay(db, workspace, request_id, text, fingerprint)
-                if previous and previous.get("status") == "clarify":
-                    return previous["route"]
+                if previous:
+                    if previous.get("status") == "clarify":
+                        return previous["route"]
+                    return {"status": "replay", **previous}
             version, trail, pending = self._state(db, workspace)
             if pending and not pending["candidates"]:
                 self._save_state(db, workspace, trail)
@@ -575,10 +664,15 @@ class TopicWorkspaceStore:
             candidates = []
             back_requested = False
             implicit = None
-            if allow_reading and topic is None and not is_note and os.getenv("HR_IMPLICIT_FOLLOWUPS") == "1":
+            if allow_reading and topic is None and not is_note and (locate or os.getenv("HR_IMPLICIT_FOLLOWUPS") == "1"):
                 from .implicit_followup import resolve
 
-                implicit = resolve(db, workspace, text, names, current, pending)
+                if anchor and observed != (version, self._content_revision(db, workspace)):
+                    # The embedding call ran outside this transaction. Another Agent can
+                    # add a competing source without moving the requesting Agent's cursor.
+                    anchor = ""
+                implicit = resolve(db, workspace, text, names, current, pending, locate=locate,
+                                   semantic_anchor=anchor, agent_id=self.agent_id)
             if implicit:
                 chosen = implicit["chosen"]
                 question = implicit.get("question", text)
@@ -679,26 +773,39 @@ class TopicWorkspaceStore:
                 if implicit:
                     reply["clarification"] = implicit["clarification"]
                 if request_id is not None:
-                    db.execute(
-                        "INSERT INTO topic_clarifications VALUES(?,?,?,?,?)",
-                        (workspace, request_id, raw_text, fingerprint, json.dumps(reply, ensure_ascii=False)),
-                    )
+                    values = (request_id, raw_text, fingerprint, json.dumps(reply, ensure_ascii=False))
+                    if self.agent_id is None:
+                        db.execute("INSERT INTO topic_clarifications VALUES(?,?,?,?,?)", (workspace, *values))
+                    else:
+                        db.execute("INSERT INTO topic_agent_clarifications VALUES(?,?,?,?,?,?)",
+                                   (workspace, self.agent_id, *values))
             return reply
 
     @staticmethod
-    def _replay(db, workspace, request_id, user, fingerprint):
+    def _content_revision(db, workspace):
+        # Branch revisions only grow. Counting the branches' heads avoids walking their transcripts.
+        return db.execute("SELECT coalesce(sum(revision),0) FROM topic_branches WHERE workspace=?",
+                          (workspace,)).fetchone()[0]
+
+    def _replay(self, db, workspace, request_id, user, fingerprint, *, shared=False):
         if request_id is None:
             return None
-        row = db.execute(
-            """SELECT topic,revision,user,assistant,fingerprint FROM topic_events
-                      WHERE workspace=? AND request_id=?""",
-            (workspace, request_id),
-        ).fetchone()
+        if self.agent_id is None or shared:
+            row = db.execute("""SELECT topic,revision,user,assistant,fingerprint FROM topic_events
+                                WHERE workspace=? AND request_id=?""", (workspace, request_id)).fetchone()
+        else:
+            row = db.execute("""SELECT e.topic,e.revision,e.user,e.assistant,e.fingerprint
+                                FROM topic_agent_events a JOIN topic_events e USING(workspace,topic,revision)
+                                WHERE a.workspace=? AND a.agent=? AND a.request_id=?""",
+                             (workspace, self.agent_id, request_id)).fetchone()
         if row is None:
-            clarify = db.execute(
-                "SELECT user,fingerprint,reply FROM topic_clarifications WHERE workspace=? AND request_id=?",
-                (workspace, request_id),
-            ).fetchone()
+            if self.agent_id is None or shared:
+                clarify = db.execute("""SELECT user,fingerprint,reply FROM topic_clarifications
+                                        WHERE workspace=? AND request_id=?""", (workspace, request_id)).fetchone()
+            else:
+                clarify = db.execute("""SELECT user,fingerprint,reply FROM topic_agent_clarifications
+                                        WHERE workspace=? AND agent=? AND request_id=?""",
+                                     (workspace, self.agent_id, request_id)).fetchone()
             if clarify is None:
                 return None
             if clarify["user"] != user or clarify["fingerprint"] != fingerprint:
@@ -739,6 +846,7 @@ class TopicWorkspaceStore:
         include_messages=True,
         provider_cache=None,
         reading_focus=None,
+        hot_prefix=None,
     ):
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")
@@ -759,6 +867,7 @@ class TopicWorkspaceStore:
             include_messages,
             provider_cache,
             reading_focus,
+            hot_prefix,
         )
 
     def add_note(
@@ -835,12 +944,20 @@ class TopicWorkspaceStore:
         include_messages,
         provider_cache=None,
         reading_focus=None,
+        hot_prefix=None,
     ):
         with self._session(write=True) as db:
-            replay = self._replay(db, workspace, request_id, user, fingerprint)
+            # An immutable L1 attachment belongs to the shared branch. Agent-local
+            # retry keys only apply to personal questions, clarifications and notes.
+            replay = self._replay(db, workspace, request_id, user, fingerprint, shared=kind == "source")
             if replay:
                 if replay["topic"] != topic:
                     raise TopicConflict("request_id already used for another topic")
+                return self._snapshot(db, workspace, topic, include_messages)
+            if kind == "source" and request_id is None and db.execute(
+                """SELECT 1 FROM topic_events WHERE workspace=? AND topic=? AND kind='source'
+                   AND source=? AND user=? LIMIT 1""", (workspace, topic, source, user)
+            ).fetchone():
                 return self._snapshot(db, workspace, topic, include_messages)
             version, trail, pending = self._state(db, workspace)
             if expected_workspace_revision is not None and expected_workspace_revision != version:
@@ -862,16 +979,35 @@ class TopicWorkspaceStore:
                     assistant,
                     wire_content if wire_content != user else None,
                     source,
-                    request_id,
+                    request_id if self.agent_id is None or kind == "source" else None,
                     fingerprint,
                 ),
             )
+            if self.agent_id is not None and kind != "source":
+                db.execute("INSERT INTO topic_agent_events VALUES(?,?,?,?,?)",
+                           (workspace, topic, rev, self.agent_id, request_id))
             db.execute(
-                """UPDATE topic_branches SET revision=?, position=coalesce(?,position),source=coalesce(?,source)
-                       WHERE workspace=? AND topic=?""",
-                (rev, position, None if kind == "source" else source, workspace, topic),
+                "UPDATE topic_branches SET revision=? WHERE workspace=? AND topic=?", (rev, workspace, topic)
             )
-            if reading_focus is not None:
+            self._bookmark(db, workspace, topic, position, None if kind == "source" else source)
+            if hot_prefix is not None:
+                db.execute("""INSERT INTO topic_hot_prefix VALUES(?,?,?) ON CONFLICT(workspace,topic)
+                              DO UPDATE SET state=excluded.state""",
+                           (workspace,topic,json.dumps(hot_prefix,ensure_ascii=False)))
+            if self.agent_id is not None and kind == "turn":
+                if reading_focus:
+                    db.execute("""INSERT INTO topic_agent_bookmarks
+                                    (workspace,agent,topic,focus_revision,source_revision,scene,edition)
+                                  VALUES(?,?,?,?,?,?,?) ON CONFLICT(workspace,agent,topic) DO UPDATE SET
+                                  focus_revision=excluded.focus_revision,source_revision=excluded.source_revision,
+                                  scene=excluded.scene,edition=excluded.edition""",
+                               (workspace,self.agent_id,topic,rev,reading_focus["source_revision"],
+                                reading_focus["scene"],reading_focus["edition"]))
+                else:
+                    db.execute("""UPDATE topic_agent_bookmarks SET focus_revision=NULL,source_revision=NULL,
+                                  scene=NULL,edition=NULL WHERE workspace=? AND agent=? AND topic=?""",
+                               (workspace, self.agent_id, topic))
+            elif reading_focus is not None:
                 db.execute(
                     """INSERT INTO topic_reading_focus VALUES(?,?,?,?,?,?)
                        ON CONFLICT(workspace,topic) DO UPDATE SET revision=excluded.revision,
@@ -886,20 +1022,16 @@ class TopicWorkspaceStore:
                     ),
                 )
             if provider_cache is not None:
+                signature, sent_at, blocks = provider_cache[:3]
+                missed, floor = provider_cache[3:] if len(provider_cache) == 5 else (0, 0)
+                # Replacing gives this signature the newest rowid even if the clock moved.
                 db.execute(
-                    """INSERT INTO topic_provider_cache VALUES (?,?,?,?,?)
-                    ON CONFLICT(workspace,topic) DO UPDATE SET signature=excluded.signature,
-                    sent_at=excluded.sent_at,prefix_blocks=excluded.prefix_blocks""",
-                    (workspace, topic, *provider_cache[:3]),
+                    "INSERT OR REPLACE INTO topic_cache_profiles VALUES (?,?,?,?,?,?,?)",
+                    (workspace, topic, signature, sent_at, blocks, missed, floor),
                 )
-                if len(provider_cache) == 5:
-                    signature, sent, _, missed, floor = provider_cache
-                    db.execute(
-                        """INSERT INTO topic_prefix_runs VALUES (?,?,?,?,?,?)
-                           ON CONFLICT(workspace,topic) DO UPDATE SET signature=excluded.signature,
-                           sent_at=excluded.sent_at,missed_tokens=excluded.missed_tokens,tail_floor=excluded.tail_floor""",
-                        (workspace, topic, signature, sent, missed, floor),
-                    )
+                db.execute("""DELETE FROM topic_cache_profiles WHERE rowid IN (
+                    SELECT rowid FROM topic_cache_profiles WHERE workspace=? AND topic=?
+                    ORDER BY rowid DESC LIMIT -1 OFFSET 8)""", (workspace, topic))
             self._index_pending(db, workspace, topic)
             if activate:
                 if len(trail) > 1 and trail[-2] == topic and _BACK.fullmatch(user.strip()):

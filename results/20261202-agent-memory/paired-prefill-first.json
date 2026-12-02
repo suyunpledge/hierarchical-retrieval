@@ -1,0 +1,1004 @@
+{
+  "server": "version: 0.4.0-dev (build 10819, commit 6a1a922d2)",
+  "model_file": "qwen3-8b.gguf",
+  "model_sha256": "a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+  "design": "24 alternating turns, identical source, question and finished history. One generated token. New server per arm and scheduling policy, disk prompt reuse disabled; all requests sequential.",
+  "summary": {
+    "before": {
+      "shared_slot": {
+        "input": 2256,
+        "cached": 69,
+        "evaluated": 2187,
+        "hit": 0.030585106382978722,
+        "questions": [
+          {
+            "q": 1,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 0,
+            "evaluated": 94,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 2,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 3,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 4,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 5,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 6,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 7,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 8,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 9,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 10,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 11,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 12,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 13,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 14,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 15,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 16,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 17,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 18,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 19,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 20,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 21,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 22,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 23,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 24,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          }
+        ]
+      },
+      "per_agent_slot": {
+        "input": 2256,
+        "cached": 2046,
+        "evaluated": 210,
+        "hit": 0.9069148936170213,
+        "questions": [
+          {
+            "q": 1,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 0,
+            "evaluated": 94,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 2,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 0,
+            "evaluated": 94,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 3,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 4,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 5,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 6,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 7,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 8,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 9,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 10,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 11,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 12,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 13,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 14,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 15,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 16,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 17,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 18,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 19,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 20,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 21,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 22,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 23,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 24,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 93,
+            "evaluated": 1,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          }
+        ]
+      }
+    },
+    "after": {
+      "shared_slot": {
+        "input": 3134,
+        "cached": 69,
+        "evaluated": 3065,
+        "hit": 0.022016592214422464,
+        "questions": [
+          {
+            "q": 1,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 0,
+            "evaluated": 94,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 2,
+            "actor": 1,
+            "slot": 0,
+            "input": 94,
+            "cached": 3,
+            "evaluated": 91,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 3,
+            "actor": 0,
+            "slot": 0,
+            "input": 120,
+            "cached": 3,
+            "evaluated": 117,
+            "head_chars": 33,
+            "message_sha256": "99fdbb77056654d05593557ccabafb6eb0f454b39c676616693d37b957598b7d"
+          },
+          {
+            "q": 4,
+            "actor": 1,
+            "slot": 0,
+            "input": 120,
+            "cached": 3,
+            "evaluated": 117,
+            "head_chars": 33,
+            "message_sha256": "880616dadd84a6423f66c0a948692c155f58da14cde25d752e09662ff9d8106d"
+          },
+          {
+            "q": 5,
+            "actor": 0,
+            "slot": 0,
+            "input": 120,
+            "cached": 3,
+            "evaluated": 117,
+            "head_chars": 33,
+            "message_sha256": "99fdbb77056654d05593557ccabafb6eb0f454b39c676616693d37b957598b7d"
+          },
+          {
+            "q": 6,
+            "actor": 1,
+            "slot": 0,
+            "input": 120,
+            "cached": 3,
+            "evaluated": 117,
+            "head_chars": 33,
+            "message_sha256": "880616dadd84a6423f66c0a948692c155f58da14cde25d752e09662ff9d8106d"
+          },
+          {
+            "q": 7,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 8,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 9,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 10,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 11,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 12,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 13,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 14,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 15,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 16,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 17,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 18,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 19,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 20,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 21,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 22,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 23,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 24,
+            "actor": 1,
+            "slot": 0,
+            "input": 137,
+            "cached": 3,
+            "evaluated": 134,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          }
+        ]
+      },
+      "per_agent_slot": {
+        "input": 3134,
+        "cached": 2510,
+        "evaluated": 624,
+        "hit": 0.8008934269304403,
+        "questions": [
+          {
+            "q": 1,
+            "actor": 0,
+            "slot": 0,
+            "input": 94,
+            "cached": 0,
+            "evaluated": 94,
+            "head_chars": 0,
+            "message_sha256": "29836032461daec52c93f35391cbed152eed8dcb092f77d902cb210191a34aad"
+          },
+          {
+            "q": 2,
+            "actor": 1,
+            "slot": 1,
+            "input": 94,
+            "cached": 0,
+            "evaluated": 94,
+            "head_chars": 0,
+            "message_sha256": "8ebf637db19feb505d838c301dc07c1582dd1e88755e8b0212780b895de4110c"
+          },
+          {
+            "q": 3,
+            "actor": 0,
+            "slot": 0,
+            "input": 120,
+            "cached": 11,
+            "evaluated": 109,
+            "head_chars": 33,
+            "message_sha256": "99fdbb77056654d05593557ccabafb6eb0f454b39c676616693d37b957598b7d"
+          },
+          {
+            "q": 4,
+            "actor": 1,
+            "slot": 1,
+            "input": 120,
+            "cached": 11,
+            "evaluated": 109,
+            "head_chars": 33,
+            "message_sha256": "880616dadd84a6423f66c0a948692c155f58da14cde25d752e09662ff9d8106d"
+          },
+          {
+            "q": 5,
+            "actor": 0,
+            "slot": 0,
+            "input": 120,
+            "cached": 119,
+            "evaluated": 1,
+            "head_chars": 33,
+            "message_sha256": "99fdbb77056654d05593557ccabafb6eb0f454b39c676616693d37b957598b7d"
+          },
+          {
+            "q": 6,
+            "actor": 1,
+            "slot": 1,
+            "input": 120,
+            "cached": 119,
+            "evaluated": 1,
+            "head_chars": 33,
+            "message_sha256": "880616dadd84a6423f66c0a948692c155f58da14cde25d752e09662ff9d8106d"
+          },
+          {
+            "q": 7,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 37,
+            "evaluated": 100,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 8,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 37,
+            "evaluated": 100,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 9,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 10,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 11,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 12,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 13,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 14,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 15,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 16,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 17,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 18,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 19,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 20,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 21,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 22,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          },
+          {
+            "q": 23,
+            "actor": 0,
+            "slot": 0,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "2bfdd82e6774365c85cab94ce90c855e59bb48dcb568c7aa7aaeb89df5a0f46c"
+          },
+          {
+            "q": 24,
+            "actor": 1,
+            "slot": 1,
+            "input": 137,
+            "cached": 136,
+            "evaluated": 1,
+            "head_chars": 50,
+            "message_sha256": "15bbb03c57a0ae85284f7dd67ef904c83acba30cbbb933a053e7f6b663cf4dab"
+          }
+        ]
+      }
+    }
+  }
+}
