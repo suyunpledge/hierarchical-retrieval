@@ -26,6 +26,7 @@
 - [Ollama 路线（可选）](#ollama-路线可选)
 - [配置参数](#配置参数)
 - [API 参考](#api-参考)
+- [多库与共享工作区](#多库与共享工作区)
 - [检索流程详解](#检索流程详解)
 - [实际效果](#实际效果)
 - [项目结构](#项目结构)
@@ -345,6 +346,31 @@ HR 侧不设 `HR_EMBED_URL` 即默认指向 11434，自动识别为 Ollama 协�
 ---
 
 ## API 参考
+
+### 多库与共享工作区
+
+HTTP 服务启动时读取 `HR_MEMORY_LIBRARIES`，多个命名库以逗号分隔，例如 `ops,lab`。使用 `GET /memory-libraries` 查看可选库。未设置 `X-HR-Library` 的请求使用 `default` 和原存储目录。
+
+| 选择 | 用法 |
+| --- | --- |
+| 记忆库 | `X-HR-Library: ops` 将检索、入库、其关联的原文、工具回执及统计定位到同一库。再次读取时传入相同的库。 |
+| 工作区 | 在话题聊天中用 `X-Topic-Workspace: parcel-audit` 绑定工作区。在话题搜索和原文展开接口中，工作区位于 URL 路径。 |
+| Agent | 话题聊天与导航可传 `X-HR-Agent: reader`。多个 Agent 使用不同的稳定标识，可以共享话题内容，各自保存阅读位置和待澄清项。省略此请求头的既有客户端沿用工作区原有游标。 |
+
+在 Keystone 宿主中，`registry` 是当前 Agent 的工具注册表，`storage_root` 是共享的 HR 数据目录。以下读者默认使用 `lab`，同时可在工具参数中选择 `ops`。
+
+```python
+from hierarchical_retrieval.keystone_topics import register_memory_tools
+
+register_memory_tools(
+    registry, storage_root, "parcel-audit",
+    agent_id="reader", library="lab", libraries=("ops",),
+)
+```
+
+只绑定 `library="lab"` 并省略 `libraries`，即可复现隔离读者。每次工具调用独立选库，`topic_search` 在 `ops` 返回的 `message_id` 应交给同一库、同一话题的 `topic_source`。宿主若额外绑定 `run_id`，还能通过只读工具 `task_resume` 查询任务的选定版本与回执。
+
+HTTP 的库清单对服务全局生效。需要按用户限制访问时，由宿主或网关绑定允许的库。多个 Agent 共用一套 FAISS 向量索引时连接同一 API 进程。演示中的 SQLite 话题与工具回执支持独立进程打开。[复现共享与隔离](README.md#复现-keystone-切库与共享记忆)
 
 ### `HierarchicalRetrieval` — 主入口
 

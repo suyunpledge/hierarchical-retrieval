@@ -109,18 +109,17 @@ def pending_evidence_enabled():
             and os.getenv("HR_PENDING_SCENE_EVIDENCE", "1") == "1")
 
 
-def question_bookmark(db, workspace, question):
+def question_bookmark(db, workspace, question, *, agent_id=None):
     """Find the last confirmed scene of a branch on which this exact fact was asked."""
     if not question:
         return None
     rows = db.execute(
-        """SELECT s.user, f.scene, e.user FROM topic_reading_focus f
+        """SELECT s.user, f.scene, e.user FROM topic_active_reading_focus f
            JOIN topic_events e ON (e.workspace,e.topic,e.revision)=(f.workspace,f.topic,f.revision)
            JOIN topic_events s ON (s.workspace,s.topic,s.revision)=(f.workspace,f.topic,f.source_revision)
-           WHERE f.workspace=? AND NOT EXISTS (
+           WHERE f.workspace=? AND f.agent=? AND NOT EXISTS (
                SELECT 1 FROM topic_events n WHERE n.workspace=f.workspace AND n.topic=f.topic
-               AND ((n.kind='turn' AND n.revision>f.revision)
-                    OR (n.kind='source' AND n.revision>f.source_revision)))""", (workspace,)
+               AND n.kind='source' AND n.revision>f.source_revision)""", (workspace, agent_id or "")
     )
     matches = [(doc, scene) for doc, scene, user in rows if factual_question(user) == question]
     return matches[0] if len(matches) == 1 else None

@@ -5,6 +5,9 @@ import json
 
 from .chapter_history import _EDIT
 
+_MAX_PROFILES = 8
+_LIFETIME_SECONDS = 30 * 60
+
 
 def _hash(text):
     return hashlib.sha256(text.encode()).hexdigest()
@@ -56,8 +59,21 @@ def prepare(built, events, system_count, previous, profile, topic, budget, now):
         return built, None
     source, lines, witness = material
     scope = _hash(json.dumps([profile, source], ensure_ascii=False))
-    if not previous or previous["scope"] != scope or not 0 <= now - previous["time"] < 1800:
-        previous = {"recent": [], "pinned": [], "misses": 0, "pause": 0}
+    # One SQLite row per topic. Keep each owner's compatible profile warm
+    # independently, including when agents take turns. Older rows have only
+    # the most recent profile. Keep the stored alternatives flat and bounded.
+    others = []
+    active = None
+    if previous:
+        latest = previous.copy()
+        profiles = [latest, *latest.pop("alternates", [])]
+        for item in profiles:
+            if 0 <= now - item["time"] < _LIFETIME_SECONDS:
+                if item["scope"] == scope:
+                    active = item
+                elif len(others) < _MAX_PROFILES - 1:
+                    others.append(item)
+    previous = active or {"recent": [], "pinned": [], "misses": 0, "pause": 0}
     current = {_hash(line): line for line in lines if 12 <= len(line) <= 320 and line != witness}
     recent = previous["recent"]
     seen = {key for past in recent for key in past}
@@ -69,6 +85,8 @@ def prepare(built, events, system_count, previous, profile, topic, budget, now):
         misses=previous["misses"],
         pause=max(0, previous["pause"] - 1),
     )
+    if others:
+        state["alternates"] = others
     level = min(3, (len(recent) + 1) // 2)
     pinned = state["pinned"]
     if isinstance(source, tuple) and source[0] == "dialogue":
@@ -101,13 +119,26 @@ def prepare(built, events, system_count, previous, profile, topic, budget, now):
             break
         blocks.append(block)
         size += len(block["content"])
+    # In a single chat request the unchanged evidence message is already a
+    # longer reusable prefix than its extracted lines. In an Agent roundtrip
+    # it arrives only *after* tool selection, so keep the lines for that phase.
+    leading = tail[0]
+    leading_digest = _hash(json.dumps([leading["role"], leading["content"]], ensure_ascii=False))
+    state["leading_evidence"] = leading_digest
+    chat_blocks = blocks
+    if blocks and previous.get("leading_evidence") == leading_digest:
+        leading_lines = set(leading["content"].splitlines())
+        if all(line in leading_lines for line in pinned[:len(blocks)]):
+            chat_blocks = []
     result = {
         **built,
-        "messages": [*head, *blocks, *tail],
-        "chars": size,
-        "cache_breakpoints": list(range(system_count, system_count + len(blocks))),
+        "messages": [*head, *chat_blocks, *tail],
+        "chars": size if chat_blocks else built["chars"],
+        "cache_breakpoints": list(range(system_count, system_count + len(chat_blocks))),
         "cache_evidence_prefix_only": True,
         "topic_prefix_blocks": len(blocks),
+        "chat_prefix_blocks": len(chat_blocks),
+        "agent_only_prefix": blocks if blocks and not chat_blocks else None,
         "topic_prefix_key": scope,
     }
     return result, state

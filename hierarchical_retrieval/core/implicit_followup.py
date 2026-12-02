@@ -130,11 +130,11 @@ def _scene(db, workspace, topic, ref, clue, *, antecedents=False, identify=False
     return scene
 
 
-def _focus(db, workspace, topic, source_revision):
+def _focus(db, workspace, topic, source_revision, agent_id=None):
     row = db.execute(
-        """SELECT scene,edition FROM topic_reading_focus WHERE workspace=? AND topic=? AND source_revision=?
-           AND revision=(SELECT max(revision) FROM topic_events WHERE workspace=? AND topic=? AND kind='turn')""",
-        (workspace, topic, source_revision, workspace, topic),
+        """SELECT scene,edition FROM topic_active_reading_focus
+           WHERE workspace=? AND topic=? AND source_revision=? AND agent=?""",
+        (workspace, topic, source_revision, agent_id or ""),
     ).fetchone()
     return (row[0], row[1]) if row else ("", "")
 
@@ -296,7 +296,7 @@ def _selected_task(pending, text, clue, edition):
     return locator + scope + "\n" + "".join(new + old)
 
 
-def resolve(db, workspace, text, names, current, pending, *, locate=False, semantic_anchor=""):
+def resolve(db, workspace, text, names, current, pending, *, locate=False, semantic_anchor="", agent_id=None):
     """Return None to delegate unrelated dialogue to the ordinary topic router."""
     managed = pending if pending and pending.get("reading") else {}
     clue_match = _CLUE.search(text)
@@ -367,9 +367,8 @@ def resolve(db, workspace, text, names, current, pending, *, locate=False, seman
         anchor = clue or scene
         if not anchor and topic:
             last = db.execute(
-                """SELECT scene FROM topic_reading_focus WHERE workspace=? AND topic=? AND revision=(
-                   SELECT max(revision) FROM topic_events WHERE workspace=? AND topic=? AND kind='turn')""",
-                (workspace, topic, workspace, topic),
+                "SELECT scene FROM topic_active_reading_focus WHERE workspace=? AND topic=? AND agent=?",
+                (workspace, topic, agent_id or ""),
             ).fetchone()
             anchor = last[0] if last else ""
         refs = _chapter_refs(db, workspace, anchor)
@@ -411,7 +410,7 @@ def resolve(db, workspace, text, names, current, pending, *, locate=False, seman
     if topic not in docs or not docs.get(topic):
         topic = None
     if topic:
-        remembered, previous = _focus(db, workspace, topic, docs[topic][0])
+        remembered, previous = _focus(db, workspace, topic, docs[topic][0], agent_id)
         if locate and remembered and not _scene(db, workspace, topic, docs[topic], remembered, locate=True):
             remembered, previous = "", ""
         scene = scene or remembered

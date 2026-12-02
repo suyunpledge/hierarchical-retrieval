@@ -33,11 +33,11 @@ class TopicLocation(BaseModel):
     source: Optional[str] = Field(default=None, max_length=1024)
 
 
-@lru_cache(maxsize=4)
-def workspace_store(root):
+@lru_cache(maxsize=64)
+def workspace_store(root, agent_id=None):
     from .core.topic_workspace import TopicWorkspaceStore
 
-    return TopicWorkspaceStore(root)
+    return TopicWorkspaceStore(root, agent_id=agent_id)
 
 
 def workspace_call(method, *args, **kwargs):
@@ -65,9 +65,16 @@ class BranchTurn:
 
     prompt_cache_key: Optional[str] = None
     footer_chapter: str = ""
+    agent_only_prefix: Optional[list] = None
 
-    def agent_memory_parts(self):
-        """Return role-preserving topic references and the current tool payload."""
+    def agent_memory_parts(self, *, fixed_read=False):
+        """Split the prompt. A mandatory argument-free evidence read can skip a redundant preview."""
+        if self.agent_only_prefix is not None:
+            # Assembly verified every preview line occurs in the stable leading evidence.
+            # An agent still choosing a tool can use the preview. A fixed read needs only its result.
+            self.metadata["tool_prefix_blocks"] = 0 if fixed_read else len(self.agent_only_prefix)
+            prefix = [] if fixed_read else self.agent_only_prefix
+            return prefix, [m for m in self.messages if m["role"] not in ("system", "developer")]
         boundary = max(self.cache_breakpoints, default=-1) + 1
         prefix = [m for m in self.messages[:boundary] if m["role"] not in ("system", "developer")]
         suffix = [m for m in self.messages[boundary:] if m["role"] not in ("system", "developer")]
@@ -178,12 +185,15 @@ def _prefix_state(blocks, prior, target, promoting, usage, chars, fixed_chars, t
 
 
 def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_tokens=None, cache_scope="", chapter_cache=False,
-                 prefix_scope=None):
+                 prefix_scope=None, agent_id=None):
     from .core.branch_context import EVIDENCE_ORDER, build_branch_context, chapter_prefix_layout
 
     if not incoming or incoming[-1].role != "user" or not incoming[-1].content.strip():
         raise HTTPException(422, "话题聊天需要以本轮用户消息结尾")
-    store = workspace_store(root)
+    store = workspace_store(root, agent_id)
+    # A native Agent session carries its prior tool outputs, even when this
+    # turn has no pinned paragraphs. Scope every reusable key to its owner.
+    cache_owner = [os.path.normcase(os.path.realpath(store.path)), store.agent_id]
     wid = mode.workspace_id
     user = incoming[-1].content
     system = []
@@ -234,6 +244,9 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         allow_reading=mode.action != "note", hot_prefix=hot_prefix,
     )
     meta.update(status=route["status"], topic=route.get("topic"))
+    if route["status"] == "replay":
+        meta.update(revision=route["revision"], replay=True)
+        return BranchTurn([], meta, route["assistant"])
     if route["status"] == "clarify":
         meta["candidates"] = route["candidates"]
         return BranchTurn(
@@ -280,7 +293,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         if named and not reading and route["question"] != user.strip() and _focused_chapter(route["question"]) != named:
             named = None
     snapshot = workspace_call(store.snapshot, wid, topic, include_events=bool(named) or hot_prefix,
-                              include_hot_prefix=hot_prefix)
+                              include_hot_prefix=hot_prefix, include_cache_profiles=bool(cache_scope))
     assembled = None
     excerpt = None
     reused = None
@@ -310,7 +323,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
             )
     if reading and snapshot["revision"] != reading["branch_revision"]:
         raise HTTPException(409, "所选话题的依据已更新，请重试本轮请求")
-    previous = snapshot["provider_cache"]
+    previous = None
     sent_at = time.time()
     signature = None
     evidence_key = None
@@ -332,16 +345,17 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         and chapter_prefix_layout(snapshot["messages"], route["question"])
     )
     if cache_scope and (assembled is None or (strategy == "adaptive-reuse" and not hot_prefix)):
-        profile_fields = [model, system, budget, cache_scope]
+        profile_fields = [cache_owner, model, system, budget, cache_scope]
         if chapter_prefix:
             profile_fields.append("chapter-prefix:1450")
         if not EVIDENCE_ORDER:
             profile_fields.append("evidence-order:off")
         profile = json.dumps(profile_fields, ensure_ascii=False)
         expected_signature = hashlib.sha256(profile.encode()).hexdigest()
+        profiles = snapshot["provider_cache_profiles"]
+        previous = profiles.get(expected_signature)
         warm = (
             previous is not None
-            and previous["signature"] == expected_signature
             and 0 <= sent_at - previous["sent_at"] < _CACHE_WINDOW_SECONDS
         )
         if assembled is None:
@@ -354,9 +368,9 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
             identity = [expected_signature, wid, topic, named, reading["focus"]["source_revision"]]
             whole_key = hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode()).hexdigest()
             whole_signature = "chapter:" + whole_key
-            compatible = previous and previous["signature"] == expected_signature
-            if compatible and (warm or policy == "rewrite"):
-                reused = reuse_intake(assembled, named, snapshot, system, topic, budget, whole=excerpt is None,
+            if previous and (warm or policy == "rewrite"):
+                reused = reuse_intake(assembled, named, {**snapshot, "provider_cache": previous},
+                                      system, topic, budget, whole=excerpt is None,
                                       chapter_prefix=chapter_prefix, scene=scene)
                 if reused:
                     assembled = reused
@@ -367,8 +381,9 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
                 assembled = {**assembled, "cache_breakpoints": []}
                 evidence_policy = "cold_excerpt" if excerpt else "uncached_chapter"
             elif not reused and policy == "selective":
-                warm_chapter = (previous and previous["signature"] == whole_signature
-                                and 0 <= sent_at - previous["sent_at"] < _CACHE_WINDOW_SECONDS)
+                chapter_receipt = profiles.get(whole_signature)
+                warm_chapter = (chapter_receipt is not None
+                                and 0 <= sent_at - chapter_receipt["sent_at"] < _CACHE_WINDOW_SECONDS)
                 hot = (cached_chapter_excerpt(excerpt, named, scene, snapshot["events"], system, budget)
                        if excerpt and warm_chapter else None)
                 if hot or not excerpt:
@@ -435,7 +450,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         from .core.hot_prefix import prepare
 
         built, heat_state = prepare(built, snapshot["events"], len(system), snapshot["hot_prefix"],
-                                    [wid, topic, model, prefix_scope or cache_scope, system, budget, named],
+                                    [cache_owner, wid, topic, model, prefix_scope or cache_scope, system, budget, named],
                                     topic, budget, sent_at)
     cache_record = None
     cache_key = None
@@ -445,7 +460,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         # The intake request used the provider's default cache key.
         meta.update(prefix_policy=evidence_policy or ("intake_excerpt" if excerpt else "intake_whole_chapter"))
     elif assembled:
-        parts = [wid, topic, named, model, system]
+        parts = [cache_owner, wid, topic, named, model, prefix_scope or cache_scope, system]
         if excerpt:
             parts.append(excerpt["messages"][len(system)]["content"])
         identity = json.dumps(parts, ensure_ascii=False, sort_keys=True)
@@ -464,7 +479,8 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
             ),
         )
     if heat_state is not None:
-        meta.update(prefix_policy="topic_heat", topic_prefix_blocks=built["topic_prefix_blocks"])
+        meta.update(prefix_policy="topic_heat", topic_prefix_blocks=built["topic_prefix_blocks"],
+                    chat_prefix_blocks=built["chat_prefix_blocks"])
         cache_key = built["topic_prefix_key"]
         cache_record = write_record = None
     meta.update(checkpoint=built["checkpoint"], recalled=built["recalled"], chars=built["chars"])
@@ -490,6 +506,9 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
                 record = write_record
         from .core.hot_prefix import observed
 
+        blocks_sent = built.get("chat_prefix_blocks", 0)
+        if meta.get("evidence_read"):
+            blocks_sent = meta.get("tool_prefix_blocks", built.get("topic_prefix_blocks", 0))
         saved = workspace_call(
             store.append_turn,
             wid,
@@ -498,7 +517,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
             answer,
             expected_revision=snapshot["revision"],
             provider_cache=record,
-            hot_prefix=observed(heat_state, built.get("topic_prefix_blocks", 0), usage),
+            hot_prefix=observed(heat_state, blocks_sent, usage),
             reading_focus=reading["focus"] if reading else None,
             include_messages=False,
             position=mode.position,
@@ -520,4 +539,5 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         cache_evidence_prefix_only=built.get("cache_evidence_prefix_only", False),
         prompt_cache_key=cache_key,
         footer_chapter=reading.get("footer_chapter", "") if reading else "",
+        agent_only_prefix=built.get("agent_only_prefix"),
     )

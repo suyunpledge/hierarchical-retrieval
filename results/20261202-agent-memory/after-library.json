@@ -1,0 +1,165 @@
+{
+  "turns": [
+    {
+      "library": "ops",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "夜班的保管钥匙送到哪里？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "ops",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    },
+    {
+      "library": "lab",
+      "query": "这次夜班把钥匙交到什么地方？",
+      "expected_in_evidence": true,
+      "other_in_evidence": false
+    }
+  ],
+  "retrieval_cache_by_endpoint": {
+    "ops": {
+      "capacity": 256,
+      "size": 2,
+      "hits": 10,
+      "misses": 2,
+      "hit_rate": 0.8333
+    },
+    "lab": {
+      "capacity": 256,
+      "size": 2,
+      "hits": 10,
+      "misses": 2,
+      "hit_rate": 0.8333
+    }
+  },
+  "only_selected_evidence": 24
+}

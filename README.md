@@ -6,14 +6,39 @@
 
 HR（Hierarchical Retrieval，分级检索）让 Agent 在本地保存两类材料。聊天和文档按话题、关键句与原文组织，回答时可以回查出处。工具任务则保存用户选择、版本和执行回执，供同一任务的下一个 Agent 接手。
 
-## 自己跑一次接管
+多个 Agent 也可以接入同一个话题。写入 Agent 在 `ops` 库更正了收货柜台，另一个 Agent 就能切到 `ops` 回查更正原话。只绑定 `lab` 库的 Agent 在同名工作区和话题下查不到这条记录。
 
-需要 Python 3.12、Git 和正在运行的本地 Ollama。先在项目根目录创建并激活 Python 虚拟环境，然后运行以下命令。Keystone 固定到本次演示使用的提交。
+## 准备本地演示环境
+
+需要 Python 3.12、Git 和正在运行的本地 Ollama。在项目根目录运行 `python -m venv .venv`。PowerShell 中用 `.\.venv\Scripts\Activate.ps1` 激活，macOS 或 Linux 用 `source .venv/bin/activate`。然后安装两个演示共用的固定版本 Keystone 并下载模型。
 
 ```sh
 python -m pip install -e ".[api]"
 python -m pip install "git+https://github.com/suyunpledge/pledge-revon.git@f2abc6e218c46ef87bbab28fb3ccf1297539af63"
 ollama pull qwen3:8b
+```
+
+## 复现 Keystone 切库与共享记忆
+
+```sh
+python examples/keystone_shared_memory.py --output shared-memory-run.json
+```
+
+脚本使用新的临时库与三个独立 Keystone 进程。每次生成两个不同的六位编号。两个读者都从空聊天历史开始，收到的提问中没有编号。打开本次生成的 `shared-memory-run.json`，可以按顺序核对实际传给工具的参数和读回的原话。
+
+| 进程 | 在记录中核对什么 |
+| --- | --- |
+| `writer` | 在 `ops` 的“分拣交接”话题两次调用 `topic_note`，先记录柜台编号，再写入作废旧编号的更正。 |
+| `shared` | 默认库是 `lab`。按提示切库，`topic_search` 和随后展开原文的 `topic_source` 两次都传入 `library="ops"`。查看展开结果的 `revision` 和 `content`，应是第 2 版原话，最终回答应只含新编号。 |
+| `isolated` | 只绑定 `lab`。在相同工作区检索同一话题，工具返回 `library="lab"` 和 `matches=[]`，最终回答 `NO_RECORD`。 |
+
+如果共享读者只凭搜索摘要作答，演示宿主会在当轮提示它补读一次，只给出本次实际命中的 `message_id`、库和话题。`source_followup` 保留首次回答和补读指令。补读后仍未打开更正原话，即使编号答对，这项验收也会失败。
+
+JSON 中的 `traces` 保存三个进程的提问、工具往返和回答。六项检查全部通过时，`passed` 为 `true`。默认 Ollama 地址为 `http://127.0.0.1:11434`，自定义服务可用 `--ollama-url` 指定。[切库演示源码](examples/keystone_shared_memory.py) · [本次预览实跑记录](examples/keystone_shared_memory_result.json)
+
+## 复现关闭会话后的任务接管
+
+```sh
 python examples/keystone_handoff.py
 ```
 
@@ -31,11 +56,14 @@ python examples/keystone_handoff.py
 
 ## 接入自己的 Agent
 
+- **选择库和工作区。** 宿主为每个 Agent 绑定可用的库。共享资料的 Agent 使用相同库和工作区，各用一个稳定的 `agent_id`，就能读到共同的原句和更正，同时保留各自的当前话题与待澄清问题。[HTTP 请求头与 Keystone 注册示例](GUIDE.md#多库与共享工作区)
 - **保存执行结果。** 宿主为任务绑定稳定的 `run_id`，在工具返回时把资源、字段、版本、执行状态和原始回执编号写入 `POST /tool-receipts`。用户改口时再写入一条有新版本号的选择记录。
 - **接管后继续。** 新 Agent 以同一任务的选择范围调用 `POST /task-context/resolve`。结果包含用户选定的目标与对应回执。遇到多个候选、记录冲突或结果未明时，宿主可以据返回状态要求澄清或核对上游。[接口验收用例](tests/test_task_context.py)
-- **从对话找原文。** 将对话或文档送入 `/ingest`，用 `/retrieve` 按话题寻找关键句，再读取关联原文。向量检索支持 llama.cpp 和 Ollama。上面的接管演示只使用结构化回执，无需下载嵌入模型。[部署、检索与 API 手册](GUIDE.md)
+- **从对话找原文。** 将对话或文档送入 `/ingest`，用 `/retrieve` 按话题寻找关键句，再读取关联原文。向量检索支持 llama.cpp 和 Ollama。切库演示使用 SQLite 话题记忆，任务接管演示使用结构化回执，两者都无需下载嵌入模型。[部署、检索与 API 手册](GUIDE.md)
 
 ## 预览版验证到了哪里
+
+多库对照中，24 次检索全部只返回所选库的证据。两个 Agent 在同一工作区切回各自话题时正确续接 24/24 次。同一话题被另一个 Agent 更正后，12/12 次过时提交都被拒绝。报告另列出切库工具记录、检索结果缓存与模型输入前缀复用的分项计数。[多库检索与共享记忆实验报告](results/20261202-agent-memory/report.md)
 
 本地 Keystone 与 `qwen3:8b` 在两个全新目录各跑一次，两次接管均通过全部五项检查。第二次运行中，新 Agent 读回第 2 版决定 `choice-2`，发运清单上的回执编号与青色包裹一致。[实跑结果](examples/keystone_handoff_result.json)
 

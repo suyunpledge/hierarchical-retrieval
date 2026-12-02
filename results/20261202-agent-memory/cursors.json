@@ -1,0 +1,26 @@
+{
+  "design": "Local deterministic SQLite replay. Each arm uses twelve empty workspaces. Two store instances open different topics, then prepare before either commits. Disjoint writes pin the intended topic to measure navigation conflicts separately from routing. A shared immutable attachment is retried with the same source identity before a correction and stale answer race. A reopened store reads the committed correction.",
+  "provider_calls": 0,
+  "pairs_per_arm": 12,
+  "denominators": {
+    "correct_continuations": 24,
+    "disjoint_topic_conflicts": 24,
+    "shared_attachment_single_revision": 12,
+    "stale_answer_conflicts": 12,
+    "correction_visible_after_reopen": 12
+  },
+  "shared_default_cursor": {
+    "correct_continuations": 12,
+    "disjoint_topic_conflicts": 12,
+    "shared_attachment_single_revision": 12,
+    "stale_answer_conflicts": 12,
+    "correction_visible_after_reopen": 12
+  },
+  "independent_named_cursors": {
+    "correct_continuations": 24,
+    "disjoint_topic_conflicts": 0,
+    "shared_attachment_single_revision": 12,
+    "stale_answer_conflicts": 12,
+    "correction_visible_after_reopen": 12
+  }
+}

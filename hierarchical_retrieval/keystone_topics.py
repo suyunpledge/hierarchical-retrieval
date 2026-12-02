@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+from .libraries import library_root
 
 def keystone_workspace_id(home, workspace, session_path=None):
     """Stable across CLI starts in the same profile/project, isolated for explicit session logs."""
@@ -16,18 +17,40 @@ def keystone_workspace_id(home, workspace, session_path=None):
 
 def register_topic_tools(registry, store, workspace_id):
     """Bind the workspace server-side. Importing this module does not require Keystone."""
+    _register_tools(registry, {None: store}, workspace_id, None)
+
+
+def register_memory_tools(registry, storage_root, workspace_id, *, library=None, agent_id=None,
+                          libraries=(), run_id=None):
+    """Expose only the host-selected libraries; keep the agent's cursor independent in each."""
+    from .core.topic_workspace import TopicWorkspaceStore
+
+    default = "default" if library is None else library
+    if isinstance(libraries, str):
+        raise ValueError("libraries must be a sequence of library names")
+    names = tuple(dict.fromkeys((default, *libraries)))
+    if None in names:
+        raise ValueError("Use 'default' to select the original library")
+    stores = {
+        name: TopicWorkspaceStore(library_root(storage_root, name), agent_id=agent_id)
+        for name in names
+    }
+    _register_tools(registry, stores, workspace_id, default, run_id=run_id)
+
+
+def _register_tools(registry, stores, workspace_id, default, run_id=None):
     from keystone.policy import ToolEffect
     from keystone.tools import ToolResult, ToolSpec
 
-    def listing():
+    def listing(store):
         return {**store.list_topics(workspace_id), "workspace_id": workspace_id}
 
-    def open_existing(topic):
-        if topic not in {b["topic"] for b in listing()["topics"]}:
+    def open_existing(store, topic):
+        if topic not in {b["topic"] for b in listing(store)["topics"]}:
             raise ValueError("未找到该话题，请先查看目录。")
         return store.open_topic(workspace_id, topic)
 
-    def note(topic, text, source=None, request_id=None):
+    def note(store, topic, text, source=None, request_id=None):
         if not isinstance(text, str) or not text.strip():
             raise ValueError("请提供要保存的原文。")
         if source is not None and (not isinstance(source, str) or not source.strip()):
@@ -40,13 +63,13 @@ def register_topic_tools(registry, store, workspace_id):
             fingerprint=json.dumps([topic, source], ensure_ascii=False),
         )
 
-    def back():
+    def back(store):
         return store.back(workspace_id)
 
-    def search(topic, query, limit=5):
+    def search(store, topic, query, limit=5):
         return {"topic": topic, "matches": store.search(workspace_id, topic, query, limit)}
 
-    def source(topic, message_id, offset=0, limit=1800):
+    def source(store, topic, message_id, offset=0, limit=1800):
         if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 5000:
             raise ValueError("offset 须为非负整数，limit 须在 1 至 5000 之间")
         item = store.source_message(workspace_id, topic, message_id)
@@ -66,7 +89,13 @@ def register_topic_tools(registry, store, workspace_id):
     def wrap(fn):
         def invoke(args, ctx):
             try:
-                result = fn(**args)
+                params = dict(args)
+                name = params.pop("library", default) if default is not None else None
+                if name not in stores:
+                    raise ValueError("此 Agent 未绑定该记忆库。")
+                result = fn(stores[name], **params)
+                if name is not None:
+                    result = {**result, "library": name}
             except (ValueError, KeyError, TypeError) as exc:
                 return ToolResult(False, error=str(exc))
             return ToolResult(True, json.dumps(result, ensure_ascii=False))
@@ -75,7 +104,7 @@ def register_topic_tools(registry, store, workspace_id):
 
     text = {"type": "string"}
     number = {"type": "integer"}
-    for name, desc, fn, schema, effect in [
+    tools = [
         ("topic_list", "列出当前聊天工作区的话题、停留位置及活动分支。", listing, {}, ToolEffect.READ),
         (
             "topic_open",
@@ -115,11 +144,27 @@ def register_topic_tools(registry, store, workspace_id):
             },
             ToolEffect.READ,
         ),
-    ]:
+    ]
+    if run_id is not None:
+        from .core.tool_receipts import ReceiptScope, ToolReceiptStore
+
+        receipts = {store.path: ToolReceiptStore(store.path.parent) for store in stores.values()}
+
+        def resume(store, resource, field):
+            scope = ReceiptScope(run_id=run_id, resource=resource, field=field)
+            return receipts[store.path].resolve_task_context(scope)
+
+        tools.append(("task_resume", "从当前任务恢复已确认的选择及其工具回执。", resume,
+                      {"resource": text, "field": text}, ToolEffect.READ))
+
+    for name, desc, fn, schema, effect in tools:
+        required = [key for key in schema if key in {"topic", "query", "message_id", "text", "resource", "field"}]
+        if len(stores) > 1:
+            schema["library"] = {"type": "string", "enum": list(stores), "description": f"默认库 {default}"}
         registry.register(
             ToolSpec(name, desc, wrap(fn), read_only=effect == ToolEffect.READ, schema={
                 "type": "object", "properties": schema,
-                "required": [key for key in schema if key in {"topic", "query", "message_id", "text"}],
+                "required": required,
                 "additionalProperties": False,
             }),
             trusted=True,

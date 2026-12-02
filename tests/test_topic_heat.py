@@ -45,10 +45,11 @@ def test_hot_prefix_only_grows_at_the_end_and_reserves_the_entire_suffix():
         result, state = prepare(built, [], 1, state, ["模型", "工作区"], "车站", 1200, i)
         blocks = result["topic_prefix_blocks"]
         assert blocks == min(3, (i + 1) // 2)
-        head = result["messages"][1 : blocks + 1]
+        head = result["agent_only_prefix"] or []
         assert head[: len(last)] == last
-        assert result["messages"][blocks + 1 :] == tail
-        assert result["cache_breakpoints"] == list(range(1, blocks + 1))
+        assert result["messages"] == [system, *tail]
+        assert result["chat_prefix_blocks"] == 0
+        assert result["cache_breakpoints"] == []
         last = head
     narrow, _ = prepare(built, [], 1, state, ["模型", "工作区"], "车站", built["chars"], 7)
     assert narrow["messages"] == built["messages"]
@@ -119,4 +120,5 @@ def test_normal_chat_entry_keeps_heat_per_topic_and_replay_does_not_warm(tmp_pat
     back = ask("小林在站台交出了蓝色车票", 3)
     assert back.metadata["topic_prefix_blocks"] == 1
     assert not any("绿色木盒" in m["content"] for m in back.messages)
-    assert "小林在站台交出了蓝色车票" in back.messages[back.cache_breakpoints[-1] + 1]["content"]
+    assert back.metadata["chat_prefix_blocks"] == 0
+    assert "小林在站台交出了蓝色车票" in back.agent_memory_parts()[1][0]["content"]

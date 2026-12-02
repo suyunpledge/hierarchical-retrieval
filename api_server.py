@@ -13,9 +13,11 @@ import logging
 import re
 import secrets
 import threading
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Optional, List
+from urllib.parse import urlsplit
 
 # 确保能导入 hierarchical_retrieval
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,6 +29,8 @@ from pydantic import BaseModel, Field, field_validator
 from fastapi.middleware.cors import CORSMiddleware
 
 from hierarchical_retrieval import HConfig, HierarchicalRetrieval
+from hierarchical_retrieval.core.agent_sessions import AgentCacheSlots
+from hierarchical_retrieval.libraries import library_root
 from hierarchical_retrieval.topic_chat import TopicLocation, TopicMode, prepare_turn, workspace_call, workspace_store
 from hierarchical_retrieval.utils.text_processor import TextProcessor
 from hierarchical_retrieval.core.tool_receipts import ReceiptIdentityConflict, ReceiptScope, ToolReceipt, ToolReceiptStore
@@ -87,6 +91,7 @@ THRESH_CHUNK = _env_float("HR_CHUNK_SIM", 0.55)
 CHAT_BACKEND_URL = os.environ.get("HR_CHAT_BACKEND", EMBED_URL)
 # 对话后端协议：1/0 强制 OpenAI/Ollama 协议；auto（默认）跟随嵌入后端探测结果
 CHAT_BACKEND_OPENAI = os.environ.get("HR_CHAT_BACKEND_OPENAI", "auto")
+LLAMA_CACHE_SLOTS = _env_int("HR_LLAMA_CACHE_SLOTS", 0)
 # B3 修复：可选 Bearer 鉴权。设置 HR_API_TOKEN 后，除 /health 外的
 # 接口要求 Authorization: Bearer <token>（LobeChat 侧把 API Key 填成
 # 同名值即可）。默认为空 = 不鉴权（保持仅本机监听的默认形态）。
@@ -127,11 +132,37 @@ logger.info(f"[启动] 对话后端: {CHAT_BACKEND_URL} (openai协议={CHAT_BACK
 # 注入替身，get_hr() 会原样返回注入值。
 hr: Optional[HierarchicalRetrieval] = None
 _hr_lock = threading.Lock()
+_library_engines = {}
+MEMORY_LIBRARIES = frozenset(
+    name.strip() for name in os.getenv("HR_MEMORY_LIBRARIES", "").split(",") if name.strip()
+)
+for _name in MEMORY_LIBRARIES:
+    library_root(STORAGE_ROOT, _name)
 
 
-def get_hr() -> HierarchicalRetrieval:
-    """获取检索引擎单例；允许测试预先注入 api_server.hr。"""
+def selected_library(library: Annotated[Optional[str], Header(alias="X-HR-Library")] = None):
+    if library is None or library == "default":
+        return None
+    if library not in MEMORY_LIBRARIES:
+        raise HTTPException(404, "未配置此记忆库")
+    return str(library_root(config.storage_root, library).resolve())
+
+
+LibraryRoot = Annotated[Optional[str], Depends(selected_library)]
+AgentHeader = Annotated[Optional[str], Header(alias="X-HR-Agent", pattern=r"^[a-zA-Z0-9_-]{1,128}$")]
+
+
+def get_hr(root=None) -> HierarchicalRetrieval:
+    """Share one vector engine per configured library in this API process."""
     global hr
+    if root is not None:
+        engine = _library_engines.get(root)
+        if engine is not None:
+            return engine
+        with _hr_lock:
+            if root not in _library_engines:
+                _library_engines[root] = HierarchicalRetrieval(config=replace(config, storage_root=root))
+            return _library_engines[root]
     if hr is None:
         with _hr_lock:
             if hr is None:
@@ -239,9 +270,14 @@ def health_check():
 
 
 @app.get("/stats", dependencies=[Depends(verify_token)])
-def stats():
+def stats(root: LibraryRoot = None):
     """缓存命中统计（嵌入向量 + 检索结果 + 全文记录）与库规模。"""
-    return get_hr().status()
+    return get_hr(root).status()
+
+
+@app.get("/memory-libraries", dependencies=[Depends(verify_token)])
+def memory_libraries():
+    return {"libraries": ["default", *sorted(MEMORY_LIBRARIES - {"default"})]}
 
 
 # ── OpenAI 兼容代理：上下文压缩的落点 ─────────────────────
@@ -258,7 +294,7 @@ TRUNC_MARK = "（原文过长已截断）"
 
 # ── 对话后端协议判定 ──────────────────────────────
 
-def _chat_backend_is_openai() -> bool:
+def _chat_backend_is_openai(root=None) -> bool:
     """
     判定对话后端走 OpenAI 协议（/v1/chat/completions）还是 Ollama 协议（/api/chat）。
 
@@ -272,7 +308,7 @@ def _chat_backend_is_openai() -> bool:
     if flag in ("0", "false", "no", "off"):
         return False
     try:
-        return get_hr().embedding.backend != "ollama"
+        return get_hr(root).embedding.backend != "ollama"
     except Exception:
         return True
 
@@ -322,7 +358,7 @@ def _turn_texts(older: List[ChatMessage], continues: bool) -> List[str]:
     return texts
 
 
-def _compress_history(messages: List[ChatMessage]) -> List[ChatMessage]:
+def _compress_history(messages: List[ChatMessage], root=None) -> List[ChatMessage]:
     """历史超阈值时：旧消息入库并检索记忆块，近期对话原样保留。
 
     输出有界：头部 system + 记忆块(≤context_char_budget) + 近 K 条消息
@@ -358,7 +394,7 @@ def _compress_history(messages: List[ChatMessage]) -> List[ChatMessage]:
     #   - 文本自带"用户：/助手："标注，召回后模型能分清是谁说的。
     #   - 提问和回答留在同一条记录里，不会只召回问题而丢了答案。
     cap = config.max_ingest_per_request
-    engine = get_hr()
+    engine = get_hr(root)
     continues = bool(recent) and recent[0].role != "user"
     to_ingest = [
         t for t in _turn_texts(older, continues)
@@ -573,6 +609,11 @@ def _official_openai_backend(url: str) -> bool:
     return bool(re.fullmatch(r"https://api\.openai\.com(?::443)?(?:/v1)?/?", url, flags=re.I))
 
 
+@lru_cache(maxsize=4)
+def _local_slot_pool(endpoint, count):
+    return AgentCacheSlots(count)
+
+
 def _gpt62_chat_model(model: str) -> bool:
     return bool(re.fullmatch(r"gpt-6\.2-(?:sol|astra)(?:-\d{4}-\d{2}-\d{2})?", model))
 
@@ -621,7 +662,8 @@ def _supports_openai_cache_breakpoints(backend_url: str, model: str) -> bool:
 
 @app.post("/v1/chat/completions", dependencies=[Depends(verify_token)])
 def chat_completions(req: ChatCompletionRequest,
-                     workspace_header: Annotated[Optional[str], Header(alias="X-Topic-Workspace")] = None):
+                     workspace_header: Annotated[Optional[str], Header(alias="X-Topic-Workspace")] = None,
+                     root: LibraryRoot = None, agent_id: AgentHeader = None):
     """
     OpenAI 兼容对话代理：压缩历史 → 转发本地后端（llama.cpp /v1 或 Ollama /api/chat）。
 
@@ -637,6 +679,8 @@ def chat_completions(req: ChatCompletionRequest,
         if mode and workspace_header != mode.workspace_id:
             raise HTTPException(422, "请求头与请求体的工作区标识不一致")
         mode = mode or TopicMode(workspace_id=workspace_header)
+    if agent_id and not mode:
+        raise HTTPException(422, "X-HR-Agent 需要指定话题工作区")
     cache_scope = None
     if (
         mode and _gpt62_chat_model(model)
@@ -646,17 +690,17 @@ def chat_completions(req: ChatCompletionRequest,
     ):
         cache_scope = config.chat_backend_url
     branch = prepare_turn(
-        mode, req.messages, model, config.storage_root, config.context_char_budget,
+        mode, req.messages, model, root or config.storage_root, config.context_char_budget, agent_id=agent_id,
         temperature=req.temperature, max_tokens=req.max_tokens, cache_scope=cache_scope,
         prefix_scope=config.chat_backend_url,
         chapter_cache=bool(cache_scope) and _supports_openai_cache_breakpoints(config.chat_backend_url, model),
     ) if mode else None
-    messages = branch.messages if branch else [m.model_dump() for m in _compress_history(req.messages)]
+    messages = branch.messages if branch else [m.model_dump() for m in _compress_history(req.messages, root)]
     local = branch is not None and branch.local_answer is not None
     if local:
         backend_openai = True
     else:
-        backend_openai = _chat_backend_is_openai()
+        backend_openai = _chat_backend_is_openai(root) if root else _chat_backend_is_openai()
     include_usage = req.stream and req.stream_options is not None and req.stream_options.include_usage
     measure_stream = include_usage or (
         req.stream and cache_scope and _official_openai_backend(config.chat_backend_url)
@@ -674,6 +718,11 @@ def chat_completions(req: ChatCompletionRequest,
             "messages": messages,
             "stream": req.stream,
         }
+        if (not local and agent_id and LLAMA_CACHE_SLOTS > 0
+                and urlsplit(config.chat_backend_url).hostname in {"127.0.0.1", "::1", "localhost"}):
+            pool = _local_slot_pool(config.chat_backend_url, LLAMA_CACHE_SLOTS)
+            owner = (os.path.realpath(root or config.storage_root), mode.workspace_id, agent_id, model)
+            payload.update(id_slot=pool.select(owner), cache_prompt=True)
         if use_breakpoints and (branch.one_time_document or branch.cache_evidence_prefix_only):
             payload["prompt_cache_options"] = {"mode": "explicit"}
         if use_breakpoints and branch.prompt_cache_key:
@@ -777,6 +826,9 @@ def chat_completions(req: ChatCompletionRequest,
             yield "data: [DONE]\n\n"
             return
         pieces = []
+        # Shared memory can be corrected by another agent during generation. A tool
+        # consumer must only see actionable text after the branch revision check.
+        hold_for_commit = branch is not None and agent_id is not None
         complete = False
         reported_usage = None
         finish_reason: Optional[str] = "stop"
@@ -841,7 +893,8 @@ def chat_completions(req: ChatCompletionRequest,
                     if piece:
                         if branch:
                             pieces.append(piece)
-                        yield sse({"content": piece})
+                        if not hold_for_commit:
+                            yield sse({"content": piece})
                     if done:
                         complete = True
                         if not (measure_stream and backend_openai):
@@ -858,6 +911,8 @@ def chat_completions(req: ChatCompletionRequest,
                     suffix = branch.chapter_suffix(streamed) if stopped else ""
                     if branch.finish(streamed, reported_usage, complete=stopped) != streamed + suffix:
                         raise HTTPException(409, "该请求已提交；请使用相同 request_id 重放已归档结果")
+                    if hold_for_commit and streamed:
+                        yield sse({"content": streamed})
                     if suffix:
                         yield sse({"content": suffix})
                 except HTTPException as exc:
@@ -876,18 +931,18 @@ def chat_completions(req: ChatCompletionRequest,
 
 
 @app.get("/topic-workspaces/{workspace_id}", dependencies=[Depends(verify_token)])
-def topic_directory(workspace_id: str):
-    return workspace_call(workspace_store(config.storage_root).list_topics, workspace_id)
+def topic_directory(workspace_id: str, root: LibraryRoot = None, agent_id: AgentHeader = None):
+    return workspace_call(workspace_store(root or config.storage_root, agent_id).list_topics, workspace_id)
 
 
 @app.post("/topic-workspaces/{workspace_id}/open", dependencies=[Depends(verify_token)])
-def open_topic(workspace_id: str, location: TopicLocation):
-    return workspace_call(workspace_store(config.storage_root).open_topic, workspace_id, **location.model_dump())
+def open_topic(workspace_id: str, location: TopicLocation, root: LibraryRoot = None, agent_id: AgentHeader = None):
+    return workspace_call(workspace_store(root or config.storage_root, agent_id).open_topic, workspace_id, **location.model_dump())
 
 
 @app.post("/topic-workspaces/{workspace_id}/back", dependencies=[Depends(verify_token)])
-def go_back(workspace_id: str):
-    return workspace_call(workspace_store(config.storage_root).back, workspace_id)
+def go_back(workspace_id: str, root: LibraryRoot = None, agent_id: AgentHeader = None):
+    return workspace_call(workspace_store(root or config.storage_root, agent_id).back, workspace_id)
 
 
 class TopicSourceAttachment(BaseModel):
@@ -896,15 +951,16 @@ class TopicSourceAttachment(BaseModel):
 
 
 @app.post("/topic-workspaces/{workspace_id}/attach", dependencies=[Depends(verify_token)])
-def attach_topic_source(workspace_id: str, req: TopicSourceAttachment):
+def attach_topic_source(workspace_id: str, req: TopicSourceAttachment, root: LibraryRoot = None,
+                        agent_id: AgentHeader = None):
     """Attach a committed L1 source to a branch without changing the active conversation."""
-    archive = get_hr().cloud_cache
+    archive = get_hr(root).cloud_cache
     if not archive.get_ingest_result(req.entry_id):
         raise HTTPException(404, "未找到已完成入库的原文")
     source_text = archive.get_full_text(req.entry_id)
     if source_text is None:
         raise HTTPException(404, "未找到原文")
-    store = workspace_store(config.storage_root)
+    store = workspace_store(root or config.storage_root, agent_id)
     identity = json.dumps([req.topic, req.entry_id], ensure_ascii=False)
     snapshot = workspace_call(
         store.attach_source, workspace_id, req.topic, source_text,
@@ -914,13 +970,13 @@ def attach_topic_source(workspace_id: str, req: TopicSourceAttachment):
 
 
 @app.get("/topic-workspaces/{workspace_id}/search", dependencies=[Depends(verify_token)])
-def search_topic(workspace_id: str, topic: str, query: str, limit: int = 5):
-    return workspace_call(workspace_store(config.storage_root).search, workspace_id, topic, query, limit=limit)
+def search_topic(workspace_id: str, topic: str, query: str, limit: int = 5, root: LibraryRoot = None, agent_id: AgentHeader = None):
+    return workspace_call(workspace_store(root or config.storage_root, agent_id).search, workspace_id, topic, query, limit=limit)
 
 
 @app.get("/topic-workspaces/{workspace_id}/source", dependencies=[Depends(verify_token)])
-def expand_topic_source(workspace_id: str, topic: str, message_id: int):
-    return workspace_call(workspace_store(config.storage_root).source_message, workspace_id, topic, message_id)
+def expand_topic_source(workspace_id: str, topic: str, message_id: int, root: LibraryRoot = None, agent_id: AgentHeader = None):
+    return workspace_call(workspace_store(root or config.storage_root, agent_id).source_message, workspace_id, topic, message_id)
 
 
 @lru_cache(maxsize=4)
@@ -929,49 +985,52 @@ def _receipt_store(root):
 
 
 @app.post("/tool-receipts", dependencies=[Depends(verify_token)])
-def record_tool_receipt(receipt: ToolReceipt):
+def record_tool_receipt(receipt: ToolReceipt, root: LibraryRoot = None):
     """Archive an authoritative tool receipt. A replay of identical contents is idempotent."""
     try:
-        return _receipt_store(config.storage_root).record(receipt)
+        return _receipt_store(root or config.storage_root).record(receipt)
     except ReceiptIdentityConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @app.post("/tool-receipts/lookup", dependencies=[Depends(verify_token)])
-def lookup_tool_receipt(scope: ReceiptScope):
+def lookup_tool_receipt(scope: ReceiptScope, root: LibraryRoot = None):
     """Resolve the current action parameter within one task, resource and field."""
-    return _receipt_store(config.storage_root).lookup(scope)
+    return _receipt_store(root or config.storage_root).lookup(scope)
 
 
 @app.post("/task-context/resolve", dependencies=[Depends(verify_token)])
-def resolve_task_context(scope: ReceiptScope):
+def resolve_task_context(scope: ReceiptScope, root: LibraryRoot = None):
     """Resolve an archived selection and its current or explicitly pinned tool evidence."""
-    return _receipt_store(config.storage_root).resolve_task_context(scope)
+    return _receipt_store(root or config.storage_root).resolve_task_context(scope)
 
 
 @app.post("/ingest", response_model=IngestResponse, dependencies=[Depends(verify_token)])
-def ingest_dialogue(req: IngestRequest):
+def ingest_dialogue(req: IngestRequest, root: LibraryRoot = None):
     """
     写入一段对话到分级检索系统
 
     流程: 全文存储 → 话题分配 → 关键句提取 → 向量索引
     """
     try:
-        engine = get_hr()
+        engine = get_hr(root)
         result = engine.ingest(text=req.text, metadata=req.metadata)
         try:
             engine.flush()
-        except Exception as _e:
-            logger.warning(f"[写入] flush 失败（下次写入重试）: {_e}")
+        except Exception as exc:
+            logger.exception("[写入] 索引刷盘失败")
+            raise HTTPException(503, "索引持久化尚未确认，请向同一库重试相同内容") from exc
         logger.info(f"[写入] entry_id={result['entry_id']} domain={result['domain_name']}")
         return IngestResponse(**result)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"[写入] 失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.post("/retrieve", response_model=RetrieveResponse, dependencies=[Depends(verify_token)])
-def retrieve(req: RetrieveRequest):
+def retrieve(req: RetrieveRequest, root: LibraryRoot = None):
     """
     分级检索主接口
 
@@ -982,7 +1041,7 @@ def retrieve(req: RetrieveRequest):
     4. 聚合返回结果
     """
     try:
-        result = get_hr().retrieve(
+        result = get_hr(root).retrieve(
             query=req.query,
             top_k_sentences=req.top_k_sentences,
             top_k_context=req.top_k_context,
