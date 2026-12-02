@@ -21,6 +21,7 @@ class TopicMode(BaseModel):
     action: Literal["chat", "note"] = "chat"
     history_topic: Optional[str] = Field(default=None, min_length=1, max_length=256)
     remaining_topic_questions: Optional[int] = Field(default=None, ge=1, strict=True)
+    hot_prefix: Optional[bool] = None
     position: Optional[str] = Field(default=None, max_length=1024)
     source: Optional[str] = Field(default=None, max_length=1024)
     request_id: Optional[str] = Field(default=None, min_length=1, max_length=256)
@@ -63,6 +64,23 @@ class BranchTurn:
     cache_evidence_prefix_only: bool = False
 
     prompt_cache_key: Optional[str] = None
+    footer_chapter: str = ""
+
+    def agent_memory_parts(self):
+        """Return role-preserving topic references and the current tool payload."""
+        boundary = max(self.cache_breakpoints, default=-1) + 1
+        prefix = [m for m in self.messages[:boundary] if m["role"] not in ("system", "developer")]
+        suffix = [m for m in self.messages[boundary:] if m["role"] not in ("system", "developer")]
+        return prefix, suffix
+
+    def finish_tool_turn(self, answer, usage=None, *, evidence_read):
+        """A tool-based client may commit an answer only after reading this turn's evidence."""
+        if self.local_answer is not None:
+            return self.local_answer
+        self.metadata["evidence_read"] = bool(evidence_read)
+        if not evidence_read:
+            return "本轮记忆读取失败，暂时无法核对。"
+        return self.finish(answer, usage)
 
     def openai_cache_messages(self):
         """Annotate only the outbound copy. The persisted transcript stays plain text."""
@@ -85,8 +103,24 @@ class BranchTurn:
             for index, message in enumerate(self.messages)
         ]
 
-    def finish(self, answer, usage=None):
+    def chapter_suffix(self, answer):
+        if not self.footer_chapter or not answer.strip():
+            return ""
+        from .utils.text_processor import TextProcessor
+
+        ordinal = r"[0-9零〇一二两三四五六七八九十百千万]+"
+        citations = re.sub(rf"章号[\s*：:]*({ordinal})", r"第\1章", answer)
+        if set(TextProcessor.chapter_ids(citations)) - {self.footer_chapter}:
+            return ""
+        last = citations.rstrip(" \t\r\n。.!！)）*】」』")
+        if re.search(rf"第\s*{ordinal}\s*章$", last):
+            return ""
+        return ("" if answer.endswith("\n") else "\n") + f"第{self.footer_chapter}章"
+
+    def finish(self, answer, usage=None, *, complete=True):
         if self.persist is not None:
+            if complete:
+                answer += self.chapter_suffix(answer)
             snapshot, answer = self.persist(answer, usage)
             self.metadata["revision"] = snapshot["revision"]
             self.metadata["position"] = snapshot.get("position")
@@ -143,7 +177,8 @@ def _prefix_state(blocks, prior, target, promoting, usage, chars, fixed_chars, t
     return blocks, min(threshold, prior + credit)
 
 
-def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_tokens=None, cache_scope="", chapter_cache=False):
+def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_tokens=None, cache_scope="", chapter_cache=False,
+                 prefix_scope=None):
     from .core.branch_context import EVIDENCE_ORDER, build_branch_context, chapter_prefix_layout
 
     if not incoming or incoming[-1].role != "user" or not incoming[-1].content.strip():
@@ -152,6 +187,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
     wid = mode.workspace_id
     user = incoming[-1].content
     system = []
+    hot_prefix = mode.hot_prefix if mode.hot_prefix is not None else os.getenv("HR_TOPIC_HOT_PREFIX") == "1"
     for m in incoming[:-1]:
         if m.role not in ("system", "developer"):
             break
@@ -165,7 +201,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
             max_tokens,
             system,
             user,
-            mode.model_dump(exclude={"request_id", "remaining_topic_questions"}),
+            mode.model_dump(exclude={"request_id", "remaining_topic_questions"} | ({"hot_prefix"} if mode.hot_prefix is None else set())),
         ]
         fingerprint = hashlib.sha256(
             json.dumps(identity, ensure_ascii=False, sort_keys=True).encode()
@@ -195,7 +231,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
             )
     route = workspace_call(
         store.route, wid, user, topic=mode.topic, request_id=mode.request_id, fingerprint=fingerprint,
-        allow_reading=mode.action != "note",
+        allow_reading=mode.action != "note", hot_prefix=hot_prefix,
     )
     meta.update(status=route["status"], topic=route.get("topic"))
     if route["status"] == "clarify":
@@ -227,32 +263,59 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
     from .core.branch_context import _focused_chapter
     from .core.chapter_history import chapter_history
 
+    reading = route.get("reading")
     named = None
     if (
-        chapter_cache
+        (chapter_cache or hot_prefix)
         and os.getenv("HR_WHOLE_CHAPTER_HISTORY", "1") == "1"
-        and not (route.get("reading") or mode.position or mode.source)
+        and not (mode.position or mode.source)
     ):
-        named = _focused_chapter(user)
+        if reading:
+            if hot_prefix or os.getenv("HR_LOCATED_CHAPTER_PREFIX") == "1":
+                named = reading["chapter"]
+        else:
+            named = _focused_chapter(user)
         # A clarification can prepend an older question. Both must still refer
         # to a single chapter before replacing retrieval with its full text.
-        if named and route["question"] != user.strip() and _focused_chapter(route["question"]) != named:
+        if named and not reading and route["question"] != user.strip() and _focused_chapter(route["question"]) != named:
             named = None
-    snapshot = workspace_call(store.snapshot, wid, topic, include_events=bool(named))
+    snapshot = workspace_call(store.snapshot, wid, topic, include_events=bool(named) or hot_prefix,
+                              include_hot_prefix=hot_prefix)
     assembled = None
+    excerpt = None
+    reused = None
+    strategy = ""
     if named and not snapshot.get("position"):
+        from .core.scene_evidence import mode as evidence_mode, scene_excerpt
+
+        if reading:
+            strategy = evidence_mode() or ("adaptive-reuse" if hot_prefix else "")
+        if strategy in ("sentence", "adaptive", "adaptive-reuse"):
+            events = snapshot["events"]
+            if hot_prefix and reading["focus"]["edition"] == "latest":
+                from .core.implicit_followup import settled_read_question
+
+                events = [e for e in events if e["kind"] != "turn" or
+                          not settled_read_question(e["user"], formatted=True)]
+            excerpt = scene_excerpt(named, events, system, reading, budget, strategy,
+                                    bind_actions=hot_prefix and os.getenv("HR_DRAFT_ACTION_BINDING", "1") == "1")
         setting = os.getenv("HR_CHAPTER_QA_WINDOW", "2")
         window = {"0": 0, "1": 1, "2": 2, "all": None}.get(setting, 2)
-        assembled = chapter_history(
-            named, snapshot["events"], system, route["question"], budget, qa_window=window,
-            recover_edition=os.getenv("HR_CHAPTER_EDITION_ANCHOR", "0") == "1",
-        )
-    reading = route.get("reading")
+        if excerpt:
+            assembled = excerpt
+        elif strategy != "sentence":
+            assembled = chapter_history(
+                named, snapshot["events"], system, route["question"], budget, qa_window=window,
+                recover_edition=os.getenv("HR_CHAPTER_EDITION_ANCHOR", "0") == "1",
+            )
     if reading and snapshot["revision"] != reading["branch_revision"]:
         raise HTTPException(409, "所选话题的依据已更新，请重试本轮请求")
     previous = snapshot["provider_cache"]
     sent_at = time.time()
     signature = None
+    evidence_key = None
+    evidence_policy = None
+    write_record = None
     warm = False
     prefix_blocks = None
     # Require repeated paid history on this branch; a single large attachment
@@ -268,19 +331,56 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         and os.getenv("HR_IMPLICIT_FOLLOWUPS") == "1"
         and chapter_prefix_layout(snapshot["messages"], route["question"])
     )
-    if cache_scope and assembled is None:
+    if cache_scope and (assembled is None or (strategy == "adaptive-reuse" and not hot_prefix)):
         profile_fields = [model, system, budget, cache_scope]
         if chapter_prefix:
             profile_fields.append("chapter-prefix:1450")
         if not EVIDENCE_ORDER:
             profile_fields.append("evidence-order:off")
         profile = json.dumps(profile_fields, ensure_ascii=False)
-        signature = hashlib.sha256(profile.encode()).hexdigest()
+        expected_signature = hashlib.sha256(profile.encode()).hexdigest()
         warm = (
             previous is not None
-            and previous["signature"] == signature
+            and previous["signature"] == expected_signature
             and 0 <= sent_at - previous["sent_at"] < _CACHE_WINDOW_SECONDS
         )
+        if assembled is None:
+            signature = expected_signature
+        elif strategy == "adaptive-reuse":
+            from .core.scene_evidence import cached_chapter_excerpt, expired_policy, reuse_intake
+
+            policy = expired_policy()
+            scene = reading["focus"]["scene"]
+            identity = [expected_signature, wid, topic, named, reading["focus"]["source_revision"]]
+            whole_key = hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode()).hexdigest()
+            whole_signature = "chapter:" + whole_key
+            compatible = previous and previous["signature"] == expected_signature
+            if compatible and (warm or policy == "rewrite"):
+                reused = reuse_intake(assembled, named, snapshot, system, topic, budget, whole=excerpt is None,
+                                      chapter_prefix=chapter_prefix, scene=scene)
+                if reused:
+                    assembled = reused
+                    if not warm:
+                        evidence_policy = "rewrite_intake"
+                    write_record = (expected_signature, sent_at, len(reused["cache_breakpoints"]))
+            if not reused and policy == "compact":
+                assembled = {**assembled, "cache_breakpoints": []}
+                evidence_policy = "cold_excerpt" if excerpt else "uncached_chapter"
+            elif not reused and policy == "selective":
+                warm_chapter = (previous and previous["signature"] == whole_signature
+                                and 0 <= sent_at - previous["sent_at"] < _CACHE_WINDOW_SECONDS)
+                hot = (cached_chapter_excerpt(excerpt, named, scene, snapshot["events"], system, budget)
+                       if excerpt and warm_chapter else None)
+                if hot or not excerpt:
+                    assembled = hot or assembled
+                    evidence_key = whole_key
+                    evidence_policy = "reuse_chapter" if warm_chapter else "write_required_chapter"
+                    write_record = (whole_signature, sent_at, 1)
+                elif len(excerpt["messages"][len(system)]["content"]) < 1200:
+                    # A short excerpt cannot amortize a cold intake rewrite.
+                    assembled = {**excerpt, "cache_breakpoints": []}
+                    evidence_policy = "cold_excerpt"
+    if signature:
         if snapshot["messages"] and not _BROAD_READING.search(route["question"]):
             prefix_blocks = min(previous["prefix_blocks"], 2) if warm else 0
             missed = previous["missed_tokens"] if warm and track_demand else 0
@@ -330,12 +430,27 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         search=lambda query, limit: store.search(wid, topic, query, limit=limit),
         **({"reading": reading} if reading else {}),
     )
+    heat_state = None
+    if hot_prefix and (excerpt or not assembled):
+        from .core.hot_prefix import prepare
+
+        built, heat_state = prepare(built, snapshot["events"], len(system), snapshot["hot_prefix"],
+                                    [wid, topic, model, prefix_scope or cache_scope, system, budget, named],
+                                    topic, budget, sent_at)
     cache_record = None
     cache_key = None
-    if assembled:
-        identity = json.dumps([wid, topic, named, model, system], ensure_ascii=False, sort_keys=True)
-        cache_key = hashlib.sha256(identity.encode()).hexdigest()
-        meta.update(prefix_policy="whole_chapter_history")
+    if reading:
+        meta.update(located_chapter=reading["chapter"], located_edition=reading["focus"]["edition"])
+    if reused:
+        # The intake request used the provider's default cache key.
+        meta.update(prefix_policy=evidence_policy or ("intake_excerpt" if excerpt else "intake_whole_chapter"))
+    elif assembled:
+        parts = [wid, topic, named, model, system]
+        if excerpt:
+            parts.append(excerpt["messages"][len(system)]["content"])
+        identity = json.dumps(parts, ensure_ascii=False, sort_keys=True)
+        cache_key = evidence_key or hashlib.sha256(identity.encode()).hexdigest()
+        meta.update(prefix_policy=evidence_policy or ("scene_excerpt" if excerpt else "whole_chapter_history"))
     if signature:
         # A request that omits a cached opening cannot renew its longer prefix.
         # Keep the last actual transmission time when that prefix may still be warm.
@@ -348,6 +463,10 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
                 "full" if prefix_blocks is None or prefix_blocks == 3 else f"blocks_{prefix_blocks}"
             ),
         )
+    if heat_state is not None:
+        meta.update(prefix_policy="topic_heat", topic_prefix_blocks=built["topic_prefix_blocks"])
+        cache_key = built["topic_prefix_key"]
+        cache_record = write_record = None
     meta.update(checkpoint=built["checkpoint"], recalled=built["recalled"], chars=built["chars"])
 
     def persist(answer, usage):
@@ -364,6 +483,13 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
                 threshold,
             )
             record = (signature, sent_at, blocks, demand, tail_floor if blocks else 0)
+        if write_record and isinstance(usage, dict):
+            details = usage.get("prompt_tokens_details") or {}
+            written = details.get("cache_write_tokens") if isinstance(details, dict) else None
+            if type(written) is int and written > 0:
+                record = write_record
+        from .core.hot_prefix import observed
+
         saved = workspace_call(
             store.append_turn,
             wid,
@@ -372,6 +498,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
             answer,
             expected_revision=snapshot["revision"],
             provider_cache=record,
+            hot_prefix=observed(heat_state, built.get("topic_prefix_blocks", 0), usage),
             reading_focus=reading["focus"] if reading else None,
             include_messages=False,
             position=mode.position,
@@ -392,4 +519,5 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         one_time_document=built.get("one_time_document", False),
         cache_evidence_prefix_only=built.get("cache_evidence_prefix_only", False),
         prompt_cache_key=cache_key,
+        footer_chapter=reading.get("footer_chapter", "") if reading else "",
     )

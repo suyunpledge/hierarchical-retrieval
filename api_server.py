@@ -648,6 +648,7 @@ def chat_completions(req: ChatCompletionRequest,
     branch = prepare_turn(
         mode, req.messages, model, config.storage_root, config.context_char_budget,
         temperature=req.temperature, max_tokens=req.max_tokens, cache_scope=cache_scope,
+        prefix_scope=config.chat_backend_url,
         chapter_cache=bool(cache_scope) and _supports_openai_cache_breakpoints(config.chat_backend_url, model),
     ) if mode else None
     messages = branch.messages if branch else [m.model_dump() for m in _compress_history(req.messages)]
@@ -725,7 +726,7 @@ def chat_completions(req: ChatCompletionRequest,
             except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as e:
                 raise HTTPException(status_code=502, detail=f"后端模型响应失败: {e}")
             if branch:
-                content = branch.finish(content, usage)
+                content = branch.finish(content, usage, complete=finish == "stop")
         return {
             **({"topic_workspace": branch.metadata} if branch else {}),
             "id": f"chatcmpl-hr-{uuid.uuid4().hex[:12]}",
@@ -853,8 +854,12 @@ def chat_completions(req: ChatCompletionRequest,
             if complete:
                 try:
                     streamed = "".join(pieces)
-                    if branch.finish(streamed, reported_usage) != streamed:
+                    stopped = finish_reason == "stop"
+                    suffix = branch.chapter_suffix(streamed) if stopped else ""
+                    if branch.finish(streamed, reported_usage, complete=stopped) != streamed + suffix:
                         raise HTTPException(409, "该请求已提交；请使用相同 request_id 重放已归档结果")
+                    if suffix:
+                        yield sse({"content": suffix})
                 except HTTPException as exc:
                     yield error_event(str(exc.detail), "workspace_commit_error")
                     finish_reason = None

@@ -115,6 +115,8 @@ class TopicWorkspaceStore:
                 CREATE TABLE IF NOT EXISTS topic_provider_cache (
                     workspace TEXT NOT NULL, topic TEXT NOT NULL, signature TEXT NOT NULL,
                     sent_at REAL NOT NULL, prefix_blocks INTEGER NOT NULL, PRIMARY KEY(workspace,topic));
+                CREATE TABLE IF NOT EXISTS topic_hot_prefix (
+                    workspace TEXT NOT NULL, topic TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY(workspace,topic));
                 CREATE TABLE IF NOT EXISTS topic_prefix_runs (
                     workspace TEXT NOT NULL, topic TEXT NOT NULL, signature TEXT NOT NULL,
                     sent_at REAL NOT NULL, missed_tokens INTEGER NOT NULL, tail_floor INTEGER NOT NULL, PRIMARY KEY(workspace,topic));
@@ -451,11 +453,16 @@ class TopicWorkspaceStore:
                 raise KeyError("message not found in topic")
             return dict(row)
 
-    def snapshot(self, workspace_id, topic, *, include_events=False):
+    def snapshot(self, workspace_id, topic, *, include_events=False, include_hot_prefix=False):
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")
         with self._session() as db:
-            return self._snapshot(db, workspace, topic, include_events=include_events)
+            snapshot = self._snapshot(db, workspace, topic, include_events=include_events)
+            if include_hot_prefix:
+                row = db.execute("SELECT state FROM topic_hot_prefix WHERE workspace=? AND topic=?",
+                                 (workspace,topic)).fetchone()
+                snapshot["hot_prefix"] = json.loads(row[0]) if row else None
+            return snapshot
 
     def _snapshot(self, db, workspace, topic, include_messages=True, *, include_events=False):
         meta = self._metadata(db, workspace, topic)
@@ -536,11 +543,30 @@ class TopicWorkspaceStore:
                 selected.append(topic)
         return selected
 
-    def route(self, workspace_id, text, *, topic=None, request_id=None, fingerprint=None, allow_reading=True):
+    def route(self, workspace_id, text, *, topic=None, request_id=None, fingerprint=None, allow_reading=True,
+              hot_prefix=False):
         workspace = _identifier(workspace_id, "workspace_id")
         if not isinstance(text, str) or not text.strip():
             raise ValueError("text must be nonempty")
         raw_text = text
+        anchor, observed = "", None
+        locate = hot_prefix or os.getenv("HR_LOCATED_CHAPTER_PREFIX") == "1"
+        if locate and allow_reading and topic is None:
+            from .implicit_followup import _CLUE
+            from . import scene_evidence
+
+            clue = _CLUE.search(text) if hot_prefix or scene_evidence.mode() else None
+            if clue:
+                question = scene_evidence.factual_question(text[clue.end():])
+                with self._session() as read:
+                    observed, _, pending_read = self._state(read, workspace)
+                    documents = scene_evidence.source_documents(read, workspace)
+                    bookmark = (scene_evidence.question_bookmark(read, workspace, question)
+                                if scene_evidence.resume_enabled() else None)
+                options = {}
+                if pending_read and pending_read.get("reading") and scene_evidence.pending_evidence_enabled():
+                    options["pending_question"] = pending_read["question"]
+                anchor = scene_evidence.paraphrase_anchor(clue[1].strip(), documents, question, bookmark=bookmark, **options)
         with self._session(write=True) as db:
             if request_id is not None:
                 previous = self._replay(db, workspace, request_id, text, fingerprint)
@@ -575,10 +601,11 @@ class TopicWorkspaceStore:
             candidates = []
             back_requested = False
             implicit = None
-            if allow_reading and topic is None and not is_note and os.getenv("HR_IMPLICIT_FOLLOWUPS") == "1":
+            if allow_reading and topic is None and not is_note and (locate or os.getenv("HR_IMPLICIT_FOLLOWUPS") == "1"):
                 from .implicit_followup import resolve
 
-                implicit = resolve(db, workspace, text, names, current, pending)
+                implicit = resolve(db, workspace, text, names, current, pending, locate=locate,
+                                   semantic_anchor=anchor if observed == version else "")
             if implicit:
                 chosen = implicit["chosen"]
                 question = implicit.get("question", text)
@@ -739,6 +766,7 @@ class TopicWorkspaceStore:
         include_messages=True,
         provider_cache=None,
         reading_focus=None,
+        hot_prefix=None,
     ):
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")
@@ -759,6 +787,7 @@ class TopicWorkspaceStore:
             include_messages,
             provider_cache,
             reading_focus,
+            hot_prefix,
         )
 
     def add_note(
@@ -835,6 +864,7 @@ class TopicWorkspaceStore:
         include_messages,
         provider_cache=None,
         reading_focus=None,
+        hot_prefix=None,
     ):
         with self._session(write=True) as db:
             replay = self._replay(db, workspace, request_id, user, fingerprint)
@@ -871,6 +901,10 @@ class TopicWorkspaceStore:
                        WHERE workspace=? AND topic=?""",
                 (rev, position, None if kind == "source" else source, workspace, topic),
             )
+            if hot_prefix is not None:
+                db.execute("""INSERT INTO topic_hot_prefix VALUES(?,?,?) ON CONFLICT(workspace,topic)
+                              DO UPDATE SET state=excluded.state""",
+                           (workspace,topic,json.dumps(hot_prefix,ensure_ascii=False)))
             if reading_focus is not None:
                 db.execute(
                     """INSERT INTO topic_reading_focus VALUES(?,?,?,?,?,?)
