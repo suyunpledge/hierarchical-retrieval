@@ -67,7 +67,25 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
         return store.back(workspace_id)
 
     def search(store, topic, query, limit=5):
-        return {"topic": topic, "matches": store.search(workspace_id, topic, query, limit)}
+        matches = store.search(workspace_id, topic, query, limit)
+        if len(stores) > 1:
+            # A fuzzy match on the object alone is misleading if the action in
+            # the same query is attested only elsewhere. The scoped search
+            # never reveals that other location or any of its source material.
+            from .utils.text_processor import TextProcessor
+
+            terms = TextProcessor.query_terms(query)
+            sufficient = any(terms <= TextProcessor.query_terms(row["quote"]) for row in matches)
+            if matches and not sufficient and 0 < len(query.strip()) <= 1000 and len(terms) <= 256:
+                located = locate_topics(stores, workspace_id, query)
+                if located["status"] == "located" and (
+                    stores[located["library"]] is not store or located["topic"] != topic
+                ):
+                    matches = []
+            if not matches:
+                return {"topic": topic, "matches": [], "next_tool": "topic_locate",
+                        "reason": "本范围没有足以印证该事件的原句。请以用户的动作或物件重新定位。"}
+        return {"topic": topic, "matches": matches}
 
     def source(store, topic, message_id, offset=0, limit=1800):
         if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 5000:
@@ -113,8 +131,8 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
         registry.register(
             ToolSpec(
                 "topic_locate",
-                "未指定库或话题时先按用户的物件、动作、地点等线索查原句。located 后按返回的库、"
-                "话题和消息编号读取原文核对版本；clarify 时向用户询问区别，保留原查询并用 clue 补充。",
+                "未指定库或话题时先按用户的物件、动作、地点等线索定位。located 返回单条来源指针，"
+                "须用 topic_source 按返回的库、话题和消息编号核对原文；clarify 时问动作等区别，保留原查询用 clue 补充。",
                 wrap(locate_topics, all_libraries=True),
                 read_only=True,
                 schema={

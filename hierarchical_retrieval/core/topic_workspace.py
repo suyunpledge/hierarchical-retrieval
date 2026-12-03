@@ -515,10 +515,12 @@ class TopicWorkspaceStore:
                 ), ranked AS (
                     SELECT *,row_number() OVER (PARTITION BY terms ORDER BY message_id DESC) AS n FROM evidence
                 )
-                SELECT message_id,terms FROM ranked WHERE n<=5""",
-                (workspace, topic, *terms),
+                SELECT a.message_id,r.revision,a.terms FROM ranked a
+                JOIN topic_message_refs r ON r.workspace=? AND r.topic=? AND r.message_id=a.message_id
+                WHERE n<=5""",
+                (workspace, topic, *terms, workspace, topic),
             )
-            return [(row["message_id"], frozenset(row["terms"].split())) for row in rows]
+            return [(row["message_id"], row["revision"], frozenset(row["terms"].split())) for row in rows]
 
     def source_message(self, workspace_id, topic, message_id):
         workspace = _identifier(workspace_id, "workspace_id")

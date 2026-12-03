@@ -42,12 +42,11 @@ def test_locates_by_source_and_follows_same_object_across_writers(connect):
     result = call(reader, "topic_locate", query="上次签收银色刻刀的人最后是谁？")
     assert result["status"] == "located"
     assert (result["library"], result["topic"]) == ("east", "交接")
-    hits = result["candidates"][0]["matches"]
-    assert [item["revision"] for item in hits] == [3, 1]
-    for row in hits:
-        fetched = call(reader, "topic_source", library="east", topic="交接", message_id=row["message_id"])
-        assert fetched["content"] == row["quote"]
-    assert "陆琴" in hits[0]["quote"]
+    assert result["message_id"] == result["revision"] == 3
+    assert result["next_tool"] == "topic_source"
+    assert "陆琴" not in str(result) and "宋凯" not in str(result)
+    fetched = call(reader, "topic_source", library="east", topic="交接", message_id=result["message_id"])
+    assert "陆琴" in fetched["content"]
     assert call(reader, "topic_list", library="east")["current"] is None
 
 
@@ -98,9 +97,9 @@ def test_subject_and_requested_fields_in_separate_sentences(connect):
     prompt = "托盘叠好垫布的那件事，现用的签收人和柜位是什么？"
     result = call(reader, "topic_locate", query=prompt)
     assert result["status"] == "located" and result["library"] == "green"
-    hits = result["candidates"][0]["matches"]
-    assert [item["revision"] for item in hits] == [56, 55, 54, 53, 52]
-    assert "叠好垫布" in hits[0]["quote"] and "第54号" in hits[0]["quote"]
+    assert result["revision"] == 56
+    fetched = call(reader, "topic_source", library="green", topic="交接", message_id=result["message_id"])
+    assert "叠好垫布" in fetched["content"] and "第54号" in fetched["content"]
     assert call(reader, "topic_locate", query="托盘验收的签收人和柜位呢？")["status"] == "clarify"
 
 
@@ -112,3 +111,25 @@ def test_clarification_may_be_in_another_sentence_of_the_same_event(connect):
     note(reader, "west", "领用的是吊秤。木槿在场。")
     result = call(reader, "topic_locate", query="竹夹", clue="木槿")
     assert result["status"] == "located" and result["library"] == "south"
+
+
+def test_scoped_fuzzy_lookup_does_not_turn_wrong_action_into_evidence(connect):
+    worker = connect("worker", "east", "west")
+    note(worker, "east", "石像底座；旋松螺钉。验收人陆秋。")
+    note(worker, "west", "石像底座；夹紧弹片。验收人陈安。")
+    wrong = call(worker, "topic_search", library="east", topic="交接", query="石像底座的夹紧弹片")
+    assert wrong["matches"] == [] and wrong["next_tool"] == "topic_locate"
+    assert "west" not in str(wrong) and "陈安" not in str(wrong)
+    right = call(worker, "topic_search", library="east", topic="交接", query="石像底座的旋松螺钉")
+    assert right["matches"][0]["message_id"] == 1
+    missing = call(worker, "topic_search", library="west", topic="不曾存在", query="石像底座")
+    assert missing["matches"] == [] and missing["next_tool"] == "topic_locate"
+
+
+def test_distinct_events_within_same_branch_can_require_clarification(connect):
+    worker = connect("worker", "north", "south")
+    note(worker, "north", "打磨银框后，查验木板。")
+    note(worker, "north", "推开铁门后，搬运铜环。")
+    result = call(worker, "topic_locate", query="打磨银框、搬运铜环")
+    assert result["status"] == "clarify"
+    assert "message_id" not in result

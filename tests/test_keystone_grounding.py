@@ -1,0 +1,91 @@
+import json
+
+import pytest
+
+from hierarchical_retrieval.keystone_grounding import finish_memory_read, read_followup
+
+
+ANSWER = "先检查窗闩。"
+SCOPE = {"library": "south", "topic": "值班"}
+
+
+def event(name, args, result):
+    return {"name": name, "args": args, "ok": True, "result": result}
+
+
+def locate(status="located"):
+    result = {"status": status}
+    if status == "located":
+        result.update(**SCOPE, message_id=4, revision=3)
+    return event("topic_locate", {"query": "检查窗闩"}, result)
+
+
+def source(library="south", topic="值班", message_id=4, revision=3):
+    args = {"library": library, "topic": topic, "message_id": message_id}
+    return event("topic_source", args, {**args, "role": "user", "revision": revision, "content": ANSWER})
+
+
+def search():
+    return event(
+        "topic_search", {**SCOPE, "query": "窗闩"},
+        {**SCOPE, "matches": [
+            {"role": "assistant", "message_id": 5, "revision": 3},
+            {"role": "user", "message_id": 4, "revision": 3},
+            {"role": "user", "message_id": 2, "revision": 2},
+        ]},
+    )
+
+
+@pytest.mark.parametrize("route", [locate, search])
+def test_source_must_follow_the_pointer_or_ranked_user_hit(route):
+    chain = [route(), source()]
+    assert read_followup(chain) is None
+    assert finish_memory_read(ANSWER, chain) == ANSWER
+    assert finish_memory_read(ANSWER, list(reversed(chain))) != ANSWER
+
+
+@pytest.mark.parametrize("wrong", [
+    source(library="north"), source(topic="巡查"), source(message_id=2, revision=2), source(revision=2),
+])
+def test_colliding_ids_and_stale_records_cannot_satisfy_located_pointer(wrong):
+    chain = [locate(), wrong]
+    assert finish_memory_read(ANSWER, chain) != ANSWER
+    followup = read_followup(chain)
+    assert "topic_source" in followup
+    start = followup.index("{")
+    args, _ = json.JSONDecoder().raw_decode(followup[start:])
+    assert args == {**SCOPE, "message_id": 4}
+    assert finish_memory_read(ANSWER, [*chain, source(**args)]) == ANSWER
+
+
+def test_scoped_search_cannot_verify_a_lower_ranked_old_hit():
+    chain = [search(), source(message_id=2, revision=2)]
+    assert read_followup(chain) is not None
+    assert finish_memory_read(ANSWER, chain) != ANSWER
+
+
+@pytest.mark.parametrize("calls", [
+    [], [locate()], [search()], [source()], [locate(), {**source(), "ok": False}],
+])
+def test_preliminary_reads_and_direct_answers_require_another_tool_call(calls):
+    assert read_followup(calls) is not None
+    assert finish_memory_read(ANSWER, calls) != ANSWER
+
+
+@pytest.mark.parametrize("status", ["clarify", "missing"])
+def test_scoped_search_after_inconclusive_locate_cannot_justify_a_guess(status):
+    calls = [locate(status), search(), source()]
+    assert read_followup(calls) is None
+    answer = finish_memory_read(ANSWER, calls)
+    assert ANSWER not in answer and "？" in answer
+
+
+def test_relocating_with_an_invented_clue_does_not_replace_user_clarification():
+    guessed = locate()
+    guessed["args"] = {"query": "检查窗闩", "clue": "模型擅自补充的地点"}
+    calls = [locate("clarify"), guessed, source()]
+    assert read_followup(calls) is None
+    answer = finish_memory_read(ANSWER, calls)
+    assert ANSWER not in answer and "？" in answer
+    # A real user clarification begins a new turn with its own tool receipts.
+    assert finish_memory_read(ANSWER, [guessed, source()]) == ANSWER

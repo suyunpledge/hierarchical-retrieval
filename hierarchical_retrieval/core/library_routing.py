@@ -21,14 +21,6 @@ def _clue_text(value):
     return _LOOKUP_WORDS.sub(" ", value)
 
 
-def _excerpt(content, terms):
-    if len(content) <= 420:
-        return content
-    # Surface an actual source span, even for evidence deep in an attachment.
-    spans = (content[i:i + 420] for i in range(0, len(content), 360))
-    return max(spans, key=lambda span: len(terms & TextProcessor.query_terms(span)))
-
-
 def locate_topics(stores, workspace, query, clue=None):
     """Require a single evidence-supported scope; never break a tie by recency or default."""
     first = _clue_text(query)
@@ -47,8 +39,8 @@ def locate_topics(stores, workspace, query, clue=None):
         for item in store.list_topics(workspace)["topics"]:
             topic = item["topic"]
             rows = [
-                (support, message_id)
-                for message_id, support in store.matching_messages(workspace, topic, supplied)
+                (support, (message_id, revision))
+                for message_id, revision, support in store.matching_messages(workspace, topic, supplied)
                 if all(support & terms for terms in parts)
             ]
             if rows:
@@ -63,24 +55,17 @@ def locate_topics(stores, workspace, query, clue=None):
     maximal = {support for support in patterns if not any(support < other for other in patterns)}
     choices = [key for key, rows in branches.items() if any(support in maximal for support, _ in rows)]
     scopes = [{"library": library, "topic": topic} for library, topic in choices]
-    if len(scopes) != 1:
-        return {"status": "clarify", "candidates": scopes, "reason": "多个来源符合线索，请补充区别。"}
+    if len(scopes) != 1 or len(maximal) != 1:
+        return {"status": "clarify", "candidates": scopes,
+                "reason": "请用户补充当时的动作、物件或地点，以区分事件；保留原查询，用 clue 追加线索。"}
 
     best = max(maximal, key=len)
     if len(best) == 1 and len(supplied) > 2:
         return {"status": "clarify", "candidates": scopes, "reason": "仅匹配一个词，请补充区别线索。"}
 
-    # Keep tied revisions of the matching event newest first. Never substitute
-    # the last message on a topic for the latest source matching the subject.
-    selection = sorted(
-        ((mid, support) for support, mid in branches[choices[0]] if support in maximal),
-        reverse=True,
-    )
-    library, topic = choices[0]
-    matches = []
-    for message_id, support in selection[:5]:
-        row = stores[library].source_message(workspace, topic, message_id)
-        row["quote"] = _excerpt(row.pop("content"), support)
-        matches.append(row)
+    # Return only the newest matching pointer. A fresh topic_source read is
+    # required for the contents; discovery cannot put older answers in context.
+    message_id, revision = max(ref for support, ref in branches[choices[0]] if support == best)
     scope = scopes[0]
-    return {"status": "located", **scope, "candidates": [{**scope, "matches": matches}]}
+    return {"status": "located", **scope, "message_id": message_id, "revision": revision,
+            "next_tool": "topic_source"}
