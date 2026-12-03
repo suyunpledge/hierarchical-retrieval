@@ -204,6 +204,8 @@ def test_append_checks_dense_and_hybrid_cutoffs(engine, monkeypatch, score, text
     engine.config.chunk_candidates = 2
     engine.config.chunk_lexical_weight = 0.3
     engine.config.chunk_similarity_threshold = 0.6
+    # These synthetic candidates have backing source records; orphaned hits are filtered on hydration.
+    monkeypatch.setattr(engine.cloud_cache, "get_full_text", {"a": "天气", "b": "气温"}.get)
     monkeypatch.setattr(engine.cloud_cache, "candidate_chunks", lambda *_: [
         {"entry_id": "a", "chunk_index": 0, "chunk_text": "天气", "score": 0.85},
         {"entry_id": "b", "chunk_index": 0, "chunk_text": "气温", "score": 0.68},

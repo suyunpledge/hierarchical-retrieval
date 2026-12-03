@@ -397,4 +397,6 @@ class VectorStore(StorageBase):
 
     def count(self, prefix: str = "") -> int:
         with self._access():
+            if not prefix:
+                return len(self._id_map)
             return sum(1 for k in self._id_map if k.startswith(prefix))

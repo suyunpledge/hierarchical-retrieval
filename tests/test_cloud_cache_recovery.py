@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -9,6 +10,7 @@ import pytest
 
 from hierarchical_retrieval.config import HConfig
 from hierarchical_retrieval.core.cloud_cache import CloudCache
+from hierarchical_retrieval.storage.local_storage import LocalStorage
 
 
 class Embedding:
@@ -158,10 +160,54 @@ def test_restore_legacy_dedupe_index_from_complete_text_and_vectors(tmp_path, da
     elif damage == "invalid":
         path.write_text("{", encoding="utf-8")
     else:
-        index = json.loads(path.read_text(encoding="utf-8"))
+        index = cache._content_index
         path.write_text(json.dumps({k: v for k, v in index.items() if v == first}), encoding="utf-8")
     for _ in range(2):
         cache = open_cache(tmp_path)
         assert cache.store("a") == first
         assert cache.store("b") == second
         assert cache.count() == cache._vector_store.count() == 2
+
+
+@pytest.mark.parametrize("format", ["legacy", "altered_digest"])
+def test_repair_hash_pointing_to_different_valid_source(tmp_path, monkeypatch, format):
+    cache = open_cache(tmp_path)
+    first = cache.store("first note")
+    second = cache.store("second note")
+    path = cache._content_index_path
+    index = json.loads(path.read_text(encoding="utf-8"))
+    second_digest = hashlib.sha256(b"second note").hexdigest()
+    index["entries"][second_digest] = first
+    stored = index["entries"] if format == "legacy" else index
+    path.write_text(json.dumps(stored), encoding="utf-8")
+
+    repaired = open_cache(tmp_path)
+    assert repaired.store("first note") == first
+    assert repaired.store("second note") == second
+    assert repaired.get_full_text(second) == "second note"
+    assert repaired.count() == repaired._vector_store.count() == 2
+    assert json.loads(path.read_text(encoding="utf-8"))["entries"][second_digest] == second
+
+    load_record = LocalStorage.load
+    def check_read(self, key):
+        assert not key.startswith("cc_"), "healthy restart read an original record"
+        return load_record(self, key)
+
+    monkeypatch.setattr(LocalStorage, "load", check_read)
+    assert open_cache(tmp_path).store("second note") == second
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_reject_sidecar_that_reuses_source_without_vectors(tmp_path, legacy):
+    cache = open_cache(tmp_path)
+    eid = cache.store("original note")
+    path = cache._content_index_path
+    if legacy:
+        path.write_text(json.dumps(cache._content_index), encoding="utf-8")
+    original_mapping = path.read_bytes()
+    cache._vector_store.delete(f"{eid}_chunk_0")
+    with pytest.raises(RuntimeError, match=f"{eid}_chunk_0.*original is preserved"):
+        open_cache(tmp_path)
+    assert path.read_bytes() == original_mapping
+    assert cache._text_store.load(eid)["full_text"] == "original note"
+    assert cache._vector_store.count() == 0

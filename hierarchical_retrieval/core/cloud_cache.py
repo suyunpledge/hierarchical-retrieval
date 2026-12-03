@@ -64,13 +64,26 @@ class CloudCache:
         self._content_index_path = self._text_store.root / "content_index.json"
         self._content_index: dict[str, str] = {}
         self._content_lock = threading.RLock()
+        self._index_verified = False
         if self._content_index_path.exists():
             try:
-                self._content_index = json.loads(
+                stored = json.loads(
                     self._content_index_path.read_text(encoding="utf-8")
                 )
-                if not isinstance(self._content_index, dict):
+                if not isinstance(stored, dict):
                     raise TypeError("expected a content hash mapping")
+                if "version" in stored:
+                    if stored["version"] != 2:
+                        raise RuntimeError("Unsupported content index version: %r" % stored["version"])
+                    if not isinstance(stored.get("entries"), dict):
+                        raise TypeError("expected content index entries")
+                    self._content_index = stored["entries"]
+                    self._index_verified = (
+                        stored.get("digest") == self._index_digest(self._content_index)
+                        and stored.get("vector_count") == self._vector_store.count()
+                    )
+                else:
+                    self._content_index = stored
             except (TypeError, ValueError) as e:
                 self._content_index = {}
                 logger.warning("将从已落盘原文重建内容去重索引: %s", e)
@@ -82,7 +95,26 @@ class CloudCache:
         self._record_misses = 0
         self._pending = self._text_store.load("pending_content")
         self._recover_pending()
-        self._repair_legacy_content_index()
+        if not self._index_verified:
+            self._repair_legacy_content_index()
+
+    @staticmethod
+    def _index_digest(entries: dict) -> str:
+        data = json.dumps(entries, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+    def _publish_content_index(self, entries: dict) -> None:
+        # A journal replay during legacy migration must not certify unaudited data.
+        stored = entries
+        if self._index_verified:
+            stored = {
+                "version": 2,
+                "entries": entries,
+                "digest": self._index_digest(entries),
+                "vector_count": self._vector_store.count(),
+            }
+        self._text_store.save("content_index", stored)
+        self._content_index = entries
 
     def _recover_pending(self):
         """Recover a single interrupted L1 write before accepting another."""
@@ -97,8 +129,7 @@ class CloudCache:
             self._chunk_map.pop(entry_id, None)
             updated = {key: eid for key, eid in self._content_index.items() if eid != entry_id}
             if len(updated) != len(self._content_index):
-                self._text_store.save("content_index", updated)
-                self._content_index = updated
+                self._publish_content_index(updated)
         elif self._content_index.get(self._pending["content_hash"]) != entry_id:
             chunks = self._pending["total_chunks"]
             self._vector_store.delete_many(f"{entry_id}_chunk_{i}" for i in range(chunks))
@@ -108,25 +139,34 @@ class CloudCache:
         self._pending = None
 
     def _repair_legacy_content_index(self):
-        """Older versions could acknowledge a write after losing the dedupe sidecar."""
-        entries = set(self.list_entries())
-        repaired = {key: eid for key, eid in self._content_index.items() if isinstance(eid, str) and eid in entries}
-        for eid in sorted(entries.difference(repaired.values())):
+        """Rebuild legacy mappings from their sources and reject incomplete entries."""
+        repaired = {}
+        for eid in self.list_entries():
             record = self._text_store.load(eid)
             text = record.get("full_text") if isinstance(record, dict) else None
-            if not isinstance(text, str):
-                continue
+            if not isinstance(text, str) or not text.strip():
+                raise RuntimeError(f"Cannot verify source text for {eid} in {self._text_store.root}")
+            # Input metadata can override total_chunks. Derive the expected
+            # sequence from the source instead of trusting that caller field.
+            chunks = TextProcessor.split_chunks(text)
+            for i, chunk in enumerate(chunks):
+                metadata = self._vector_store.get_metadata(f"{eid}_chunk_{i}")
+                if not metadata or (
+                    metadata.get("entry_id") != eid or metadata.get("chunk_index") != i
+                    or metadata.get("chunk_text") != chunk
+                ):
+                    raise RuntimeError(
+                        f"Cannot verify source vector {eid}_chunk_{i}. The original is preserved in "
+                        f"{self._text_store.root}. Restore a matching vector backup or rebuild "
+                        "the index with the original embedding configuration."
+                    )
             digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-            if digest in repaired:
-                continue
-            chunks = (record.get("meta") or {}).get("total_chunks", 0)
-            if type(chunks) is int and chunks > 0 and all(
-                self._vector_store.get_metadata(f"{eid}_chunk_{i}") is not None for i in range(chunks)
-            ):
+            # With dedupe=False more than one genuine source can match.
+            if digest not in repaired or self._content_index.get(digest) == eid:
                 repaired[digest] = eid
-        if repaired != self._content_index:
-            self._text_store.save("content_index", repaired)
-            self._content_index = repaired
+        self._index_verified = True
+        if repaired or self._content_index_path.exists():
+            self._publish_content_index(repaired)
 
     def _load_record(self, entry_id: str) -> Optional[dict]:
         # 同步磁盘读取和回填，合并并发 miss；避免旧读取覆盖刚写入的记录。
@@ -256,8 +296,7 @@ class CloudCache:
                 ])
                 # Publish the hash last. A failed publication leaves the old mapping intact.
                 updated = {**self._content_index, content_hash: entry_id}
-                self._text_store.save("content_index", updated)
-                self._content_index = updated
+                self._publish_content_index(updated)
             except Exception:
                 self._recover_pending()
                 raise
