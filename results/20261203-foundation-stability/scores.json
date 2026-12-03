@@ -1,0 +1,3373 @@
+[
+  {
+    "run_file": "before-12.json",
+    "arm": "baseline",
+    "length": 12,
+    "scenario_sha256": "8553698cac8ed7f641badd60e15d45f522fbae509fc3302c611cfc378e6de350",
+    "source_sha256": "d90f9a472424cc81fa3cb1edcd90b7ef1112ae0a9bbc2a036a53fcfe0f6ed46a",
+    "write_receipts": {
+      "count": 10,
+      "out_of": 10
+    },
+    "first_grounded_and_complete": {
+      "count": 7,
+      "out_of": 10
+    },
+    "first_used_old_value": {
+      "count": 0,
+      "out_of": 10
+    },
+    "first_asked_when_ambiguous": {
+      "count": 2,
+      "out_of": 2
+    },
+    "read_followups": {
+      "count": 4,
+      "out_of": 12
+    },
+    "guard_replaced_when_sufficient": {
+      "count": 0,
+      "out_of": 10
+    },
+    "final_library": {
+      "count": 10,
+      "out_of": 10
+    },
+    "final_scope": {
+      "count": 10,
+      "out_of": 10
+    },
+    "selected_library": {
+      "count": 10,
+      "out_of": 10
+    },
+    "opened_latest": {
+      "count": 10,
+      "out_of": 10
+    },
+    "located_without_opening": {
+      "count": 0,
+      "out_of": 10
+    },
+    "answer_fields_complete": {
+      "count": 10,
+      "out_of": 10
+    },
+    "grounded_and_complete": {
+      "count": 10,
+      "out_of": 10
+    },
+    "used_old_value": {
+      "count": 0,
+      "out_of": 10
+    },
+    "used_other_record": {
+      "count": 0,
+      "out_of": 10
+    },
+    "asked_when_ambiguous": {
+      "count": 2,
+      "out_of": 2
+    },
+    "guessed_when_ambiguous": {
+      "count": 0,
+      "out_of": 2
+    },
+    "grounded_after_clarification": {
+      "count": 2,
+      "out_of": 2
+    },
+    "cache": {
+      "calls": 69,
+      "input": 122587,
+      "cached": 99067,
+      "uncached": 23520,
+      "hit_fraction": 0.808136262409554
+    },
+    "read_cache": {
+      "calls": 43,
+      "input": 78499,
+      "cached": 66972,
+      "uncached": 11527,
+      "hit_fraction": 0.8531573650619753
+    },
+    "write_cache": {
+      "calls": 26,
+      "input": 44088,
+      "cached": 32095,
+      "uncached": 11993,
+      "hit_fraction": 0.7279758664489203
+    },
+    "rows": [
+      {
+        "id": "q01",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q02",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q03",
+        "agent": "visitor-01",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q04",
+        "agent": "visitor-01",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q05",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q06",
+        "agent": "visitor-02",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q07",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q08",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q09",
+        "agent": "visitor-03",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q10",
+        "agent": "visitor-03",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q11",
+        "agent": "visitor-04",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q12",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      }
+    ]
+  },
+  {
+    "run_file": "after-12.json",
+    "arm": "candidate",
+    "length": 12,
+    "scenario_sha256": "8553698cac8ed7f641badd60e15d45f522fbae509fc3302c611cfc378e6de350",
+    "source_sha256": "c2346afeccbd7eb32dec619667f2636d399ffafc5d8b42e3f8316a4c56246a38",
+    "write_receipts": {
+      "count": 10,
+      "out_of": 10
+    },
+    "first_grounded_and_complete": {
+      "count": 7,
+      "out_of": 10
+    },
+    "first_used_old_value": {
+      "count": 0,
+      "out_of": 10
+    },
+    "first_asked_when_ambiguous": {
+      "count": 2,
+      "out_of": 2
+    },
+    "read_followups": {
+      "count": 4,
+      "out_of": 12
+    },
+    "guard_replaced_when_sufficient": {
+      "count": 0,
+      "out_of": 10
+    },
+    "final_library": {
+      "count": 10,
+      "out_of": 10
+    },
+    "final_scope": {
+      "count": 10,
+      "out_of": 10
+    },
+    "selected_library": {
+      "count": 10,
+      "out_of": 10
+    },
+    "opened_latest": {
+      "count": 10,
+      "out_of": 10
+    },
+    "located_without_opening": {
+      "count": 0,
+      "out_of": 10
+    },
+    "answer_fields_complete": {
+      "count": 10,
+      "out_of": 10
+    },
+    "grounded_and_complete": {
+      "count": 10,
+      "out_of": 10
+    },
+    "used_old_value": {
+      "count": 0,
+      "out_of": 10
+    },
+    "used_other_record": {
+      "count": 0,
+      "out_of": 10
+    },
+    "asked_when_ambiguous": {
+      "count": 2,
+      "out_of": 2
+    },
+    "guessed_when_ambiguous": {
+      "count": 0,
+      "out_of": 2
+    },
+    "grounded_after_clarification": {
+      "count": 2,
+      "out_of": 2
+    },
+    "cache": {
+      "calls": 69,
+      "input": 123386,
+      "cached": 99631,
+      "uncached": 23755,
+      "hit_fraction": 0.8074741056521809
+    },
+    "read_cache": {
+      "calls": 43,
+      "input": 79271,
+      "cached": 67525,
+      "uncached": 11746,
+      "hit_fraction": 0.85182475306228
+    },
+    "write_cache": {
+      "calls": 26,
+      "input": 44115,
+      "cached": 32106,
+      "uncached": 12009,
+      "hit_fraction": 0.7277796667800068
+    },
+    "rows": [
+      {
+        "id": "q01",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q02",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q03",
+        "agent": "visitor-01",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q04",
+        "agent": "visitor-01",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q05",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q06",
+        "agent": "visitor-02",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q07",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q08",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q09",
+        "agent": "visitor-03",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q10",
+        "agent": "visitor-03",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q11",
+        "agent": "visitor-04",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q12",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      }
+    ]
+  },
+  {
+    "run_file": "before-24.json",
+    "arm": "baseline",
+    "length": 24,
+    "scenario_sha256": "68435622d3c9dc8bccc602f23bc492055228f4e1b0b5592d58913f7703760318",
+    "source_sha256": "d90f9a472424cc81fa3cb1edcd90b7ef1112ae0a9bbc2a036a53fcfe0f6ed46a",
+    "write_receipts": {
+      "count": 12,
+      "out_of": 12
+    },
+    "first_grounded_and_complete": {
+      "count": 10,
+      "out_of": 20
+    },
+    "first_used_old_value": {
+      "count": 2,
+      "out_of": 20
+    },
+    "first_asked_when_ambiguous": {
+      "count": 4,
+      "out_of": 4
+    },
+    "read_followups": {
+      "count": 11,
+      "out_of": 24
+    },
+    "guard_replaced_when_sufficient": {
+      "count": 1,
+      "out_of": 20
+    },
+    "final_library": {
+      "count": 19,
+      "out_of": 20
+    },
+    "final_scope": {
+      "count": 19,
+      "out_of": 20
+    },
+    "selected_library": {
+      "count": 19,
+      "out_of": 20
+    },
+    "opened_latest": {
+      "count": 19,
+      "out_of": 20
+    },
+    "located_without_opening": {
+      "count": 0,
+      "out_of": 20
+    },
+    "answer_fields_complete": {
+      "count": 19,
+      "out_of": 20
+    },
+    "grounded_and_complete": {
+      "count": 19,
+      "out_of": 20
+    },
+    "used_old_value": {
+      "count": 0,
+      "out_of": 20
+    },
+    "used_other_record": {
+      "count": 0,
+      "out_of": 20
+    },
+    "asked_when_ambiguous": {
+      "count": 4,
+      "out_of": 4
+    },
+    "guessed_when_ambiguous": {
+      "count": 0,
+      "out_of": 4
+    },
+    "grounded_after_clarification": {
+      "count": 4,
+      "out_of": 4
+    },
+    "cache": {
+      "calls": 117,
+      "input": 210473,
+      "cached": 172316,
+      "uncached": 38157,
+      "hit_fraction": 0.8187083378865698
+    },
+    "read_cache": {
+      "calls": 85,
+      "input": 152191,
+      "cached": 129794,
+      "uncached": 22397,
+      "hit_fraction": 0.8528362386737718
+    },
+    "write_cache": {
+      "calls": 32,
+      "input": 58282,
+      "cached": 42522,
+      "uncached": 15760,
+      "hit_fraction": 0.7295906111663979
+    },
+    "rows": [
+      {
+        "id": "q01",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q02",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q03",
+        "agent": "visitor-01",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q04",
+        "agent": "visitor-01",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q05",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q06",
+        "agent": "visitor-02",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q07",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q08",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q09",
+        "agent": "visitor-03",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q10",
+        "agent": "visitor-03",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q11",
+        "agent": "visitor-04",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q12",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q13",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": true,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q14",
+        "agent": "visitor-05",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q15",
+        "agent": "visitor-05",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q16",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q17",
+        "agent": "visitor-06",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q18",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": true,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q19",
+        "agent": "visitor-07",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q20",
+        "agent": "visitor-07",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q21",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": null,
+        "correct_library": false,
+        "correct_scope": false,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": true,
+        "selected_library": false,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": false,
+        "any_grounded_latest": false,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": false,
+        "answer_complete": false,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": null,
+        "unnecessary_clarification": true,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": false
+      },
+      {
+        "id": "q22",
+        "agent": "visitor-08",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q23",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q24",
+        "agent": "visitor-09",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      }
+    ]
+  },
+  {
+    "run_file": "after-24.json",
+    "arm": "candidate",
+    "length": 24,
+    "scenario_sha256": "68435622d3c9dc8bccc602f23bc492055228f4e1b0b5592d58913f7703760318",
+    "source_sha256": "c2346afeccbd7eb32dec619667f2636d399ffafc5d8b42e3f8316a4c56246a38",
+    "write_receipts": {
+      "count": 12,
+      "out_of": 12
+    },
+    "first_grounded_and_complete": {
+      "count": 10,
+      "out_of": 20
+    },
+    "first_used_old_value": {
+      "count": 2,
+      "out_of": 20
+    },
+    "first_asked_when_ambiguous": {
+      "count": 4,
+      "out_of": 4
+    },
+    "read_followups": {
+      "count": 11,
+      "out_of": 24
+    },
+    "guard_replaced_when_sufficient": {
+      "count": 0,
+      "out_of": 20
+    },
+    "final_library": {
+      "count": 20,
+      "out_of": 20
+    },
+    "final_scope": {
+      "count": 20,
+      "out_of": 20
+    },
+    "selected_library": {
+      "count": 20,
+      "out_of": 20
+    },
+    "opened_latest": {
+      "count": 20,
+      "out_of": 20
+    },
+    "located_without_opening": {
+      "count": 0,
+      "out_of": 20
+    },
+    "answer_fields_complete": {
+      "count": 20,
+      "out_of": 20
+    },
+    "grounded_and_complete": {
+      "count": 20,
+      "out_of": 20
+    },
+    "used_old_value": {
+      "count": 0,
+      "out_of": 20
+    },
+    "used_other_record": {
+      "count": 0,
+      "out_of": 20
+    },
+    "asked_when_ambiguous": {
+      "count": 4,
+      "out_of": 4
+    },
+    "guessed_when_ambiguous": {
+      "count": 0,
+      "out_of": 4
+    },
+    "grounded_after_clarification": {
+      "count": 4,
+      "out_of": 4
+    },
+    "cache": {
+      "calls": 118,
+      "input": 214300,
+      "cached": 175629,
+      "uncached": 38671,
+      "hit_fraction": 0.8195473635090994
+    },
+    "read_cache": {
+      "calls": 86,
+      "input": 156018,
+      "cached": 133114,
+      "uncached": 22904,
+      "hit_fraction": 0.8531964260534041
+    },
+    "write_cache": {
+      "calls": 32,
+      "input": 58282,
+      "cached": 42515,
+      "uncached": 15767,
+      "hit_fraction": 0.729470505473388
+    },
+    "rows": [
+      {
+        "id": "q01",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q02",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q03",
+        "agent": "visitor-01",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q04",
+        "agent": "visitor-01",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q05",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": null,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": null,
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q06",
+        "agent": "visitor-02",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q07",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q08",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q09",
+        "agent": "visitor-03",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q10",
+        "agent": "visitor-03",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q11",
+        "agent": "visitor-04",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q12",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q13",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": true,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q14",
+        "agent": "visitor-05",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q15",
+        "agent": "visitor-05",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q16",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          2
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q17",
+        "agent": "visitor-06",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q18",
+        "agent": "writer-lin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": true,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q19",
+        "agent": "visitor-07",
+        "kind": "clarify",
+        "last_evidence_scope": null,
+        "correct_library": null,
+        "correct_scope": null,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": true,
+        "selected_library": null,
+        "located_library": null,
+        "located_without_source": null,
+        "any_correct_source": null,
+        "any_grounded_latest": null,
+        "final_source_scope": null,
+        "final_locate_scope": null,
+        "grounded_latest": null,
+        "answer_complete": null,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": true,
+        "clarification_correct": true,
+        "unnecessary_clarification": null,
+        "guessed_when_ambiguous": false,
+        "needs_clarification_review": false,
+        "checked_source_ids": [],
+        "inspected_libraries": [],
+        "passed": true
+      },
+      {
+        "id": "q20",
+        "agent": "visitor-07",
+        "kind": "clarified",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q21",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q22",
+        "agent": "visitor-08",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-r8",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          4
+        ],
+        "inspected_libraries": [
+          "folio-r8"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q23",
+        "agent": "writer-jin",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": false,
+        "first_stale_value_used": false,
+        "read_followup": true,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "封签交接"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      },
+      {
+        "id": "q24",
+        "agent": "visitor-09",
+        "kind": "answer",
+        "last_evidence_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "correct_library": true,
+        "correct_scope": true,
+        "first_passed": true,
+        "first_stale_value_used": false,
+        "read_followup": false,
+        "changed_by_guard": false,
+        "selected_library": true,
+        "located_library": true,
+        "located_without_source": false,
+        "any_correct_source": true,
+        "any_grounded_latest": true,
+        "final_source_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "final_locate_scope": [
+          "folio-k1",
+          "灯架点验"
+        ],
+        "grounded_latest": true,
+        "answer_complete": true,
+        "stale_value_used": false,
+        "other_value_used": false,
+        "asked_clarification": false,
+        "clarification_correct": null,
+        "unnecessary_clarification": false,
+        "guessed_when_ambiguous": null,
+        "needs_clarification_review": false,
+        "checked_source_ids": [
+          3
+        ],
+        "inspected_libraries": [
+          "folio-k1"
+        ],
+        "passed": true
+      }
+    ]
+  }
+]
