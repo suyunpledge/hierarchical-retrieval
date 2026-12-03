@@ -28,7 +28,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from fastapi.middleware.cors import CORSMiddleware
 
-from hierarchical_retrieval import HConfig, HierarchicalRetrieval
+from hierarchical_retrieval import HConfig, HierarchicalRetrieval, __version__
 from hierarchical_retrieval.core.agent_sessions import AgentCacheSlots
 from hierarchical_retrieval.libraries import library_root
 from hierarchical_retrieval.topic_chat import TopicLocation, TopicMode, prepare_turn, workspace_call, workspace_store
@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="分级检索 API",
     description="基于本地嵌入模型（默认 bge-m3）的三级架构检索服务 (CloudCache + KeySentence + TopicDomain) + OpenAI 兼容上下文压缩代理",
-    version="0.6.0",
+    version=__version__,
 )
 
 # 允许跨域（方便前端或测试工具调用）。
@@ -660,6 +660,40 @@ def _supports_openai_cache_breakpoints(backend_url: str, model: str) -> bool:
     return _official_openai_backend(backend_url) and _gpt62_chat_model(model)
 
 
+def _stream_parts(chunk, openai, want_usage):
+    """Extract text, a confirmed finish reason, and optional accounting from one model frame."""
+    if openai:
+        choices = chunk["choices"]
+        if not isinstance(choices, list):
+            raise ValueError("invalid choices")
+        choice = choices[0] if choices else {}
+        if not isinstance(choice, dict):
+            raise ValueError("invalid choice")
+        message = choice.get("delta")
+        finish = choice.get("finish_reason")
+        usage = chunk.get("usage") if want_usage else None
+    else:
+        done = chunk.get("done", False)
+        if not isinstance(done, bool):
+            raise ValueError("invalid done flag")
+        message = chunk.get("message")
+        finish = (chunk.get("done_reason") or "stop") if done else None
+        usage = None
+        if done and want_usage and "prompt_eval_count" in chunk and "eval_count" in chunk:
+            inputs, outputs = chunk["prompt_eval_count"], chunk["eval_count"]
+            if type(inputs) is not int or type(outputs) is not int or min(inputs, outputs) < 0:
+                raise ValueError("invalid token counts")
+            usage = {"prompt_tokens": inputs, "completion_tokens": outputs, "total_tokens": inputs + outputs}
+    if message is not None and not isinstance(message, dict):
+        raise ValueError("invalid message")
+    text = (message or {}).get("content")
+    if text is not None and not isinstance(text, str):
+        raise ValueError("invalid content")
+    if finish is not None and (not isinstance(finish, str) or not finish):
+        raise ValueError("invalid finish reason")
+    return text or "", finish, usage if isinstance(usage, dict) else None
+
+
 @app.post("/v1/chat/completions", dependencies=[Depends(verify_token)])
 def chat_completions(req: ChatCompletionRequest,
                      workspace_header: Annotated[Optional[str], Header(alias="X-Topic-Workspace")] = None,
@@ -754,6 +788,7 @@ def chat_completions(req: ChatCompletionRequest,
         usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
         if local:
             content = branch.local_answer
+            finish = branch.metadata.get("finish_reason", finish)
         else:
             try:
                 resp = requests.post(backend, json=payload, timeout=300, **upstream_options)
@@ -775,7 +810,8 @@ def chat_completions(req: ChatCompletionRequest,
             except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as e:
                 raise HTTPException(status_code=502, detail=f"后端模型响应失败: {e}")
             if branch:
-                content = branch.finish(content, usage, complete=finish == "stop")
+                content = branch.finish(content, usage, complete=finish == "stop", finish_reason=finish)
+                finish = branch.metadata["finish_reason"]
         return {
             **({"topic_workspace": branch.metadata} if branch else {}),
             "id": f"chatcmpl-hr-{uuid.uuid4().hex[:12]}",
@@ -820,7 +856,7 @@ def chat_completions(req: ChatCompletionRequest,
 
         if local:
             yield sse({"content": branch.local_answer})
-            yield sse({}, "stop")
+            yield sse({}, branch.metadata.get("finish_reason", "stop"))
             if include_usage:
                 yield sse({}, usage={"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0})
             yield "data: [DONE]\n\n"
@@ -839,87 +875,62 @@ def chat_completions(req: ChatCompletionRequest,
                 for line in r.iter_lines(decode_unicode=True):
                     if not line:
                         continue
-                    done = False
-                    if line.startswith("data:"):
-                        # OpenAI / llama.cpp SSE 行
-                        raw = line[5:].strip()
-                        if raw == "[DONE]":
+                    if backend_openai and (line.startswith(":") or line.startswith(("event:", "id:", "retry:"))):
+                        continue
+                    raw = line[5:].strip() if line.startswith("data:") else line
+                    if raw == "[DONE]":
+                        # A delimiter alone is not a finish reason for a durable reply.
+                        if not branch:
                             complete = True
-                            break
-                        try:
-                            chunk = json.loads(raw)
-                        except ValueError:
-                            if branch:
-                                yield error_event("后端返回无效数据，本轮未归档", "invalid_stream")
-                                finish_reason = None
-                                break
-                            continue
-                        if measure_stream and isinstance(chunk.get("usage"), dict):
-                            reported_usage = chunk["usage"]
-                        choice = (chunk.get("choices") or [{}])[0]
-                        piece = (choice.get("delta") or {}).get("content") or ""
-                        if choice.get("finish_reason"):
-                            finish_reason = choice["finish_reason"]
-                            done = True
-                    else:
-                        # Ollama NDJSON 行
-                        try:
-                            chunk = json.loads(line)
-                        except ValueError:
-                            if branch and not backend_openai:
-                                yield error_event("后端返回无效数据，本轮未归档", "invalid_stream")
-                                finish_reason = None
-                                break
-                            continue
-                        piece = (chunk.get("message") or {}).get("content") or ""
-                        if chunk.get("done"):
-                            if include_usage and "prompt_eval_count" in chunk and "eval_count" in chunk:
-                                inputs, outputs = chunk["prompt_eval_count"], chunk["eval_count"]
-                                reported_usage = {
-                                    "prompt_tokens": inputs, "completion_tokens": outputs,
-                                    "total_tokens": inputs + outputs,
-                                }
-                            if chunk.get("done_reason") == "length":
-                                finish_reason = "length"
-                            done = True
+                        break
+                    chunk = json.loads(raw)
+                    if not isinstance(chunk, dict):
+                        raise ValueError("invalid stream frame")
                     if chunk.get("error"):
-                        # 后端流中途报错（如模型被卸载）同样以普通数据行返回，
-                        # 原先被当作空片段静默吞掉，客户端只看到回答戛然而止。
                         error = chunk["error"]
                         message = error.get("message", str(error)) if isinstance(error, dict) else str(error)
                         yield error_event(message, "backend_error")
                         finish_reason = None
                         break
+                    piece, reason, usage = _stream_parts(chunk, backend_openai, measure_stream)
+                    if usage is not None:
+                        reported_usage = usage
+                    if complete and piece:
+                        raise ValueError("content after finish")
                     if piece:
                         if branch:
                             pieces.append(piece)
                         if not hold_for_commit:
                             yield sse({"content": piece})
-                    if done:
+                    if reason:
+                        finish_reason = reason
                         complete = True
                         if not (measure_stream and backend_openai):
                             break
         except requests.RequestException as e:
             yield error_event(f"后端模型服务不可达: {e}", "proxy_error")
             finish_reason = None
+        except (ValueError, KeyError):
+            yield error_event("后端返回无效流数据", "invalid_stream")
+            finish_reason = None
+        if finish_reason and not complete:
+            yield error_event("后端流提前结束", "incomplete_stream")
+            finish_reason = None
         # OpenAI 流以带 finish_reason 的空 delta 收尾，部分客户端依赖它判定完成
         if branch and finish_reason:
-            if complete:
-                try:
-                    streamed = "".join(pieces)
-                    stopped = finish_reason == "stop"
-                    suffix = branch.chapter_suffix(streamed) if stopped else ""
-                    if branch.finish(streamed, reported_usage, complete=stopped) != streamed + suffix:
-                        raise HTTPException(409, "该请求已提交；请使用相同 request_id 重放已归档结果")
-                    if hold_for_commit and streamed:
-                        yield sse({"content": streamed})
-                    if suffix:
-                        yield sse({"content": suffix})
-                except HTTPException as exc:
-                    yield error_event(str(exc.detail), "workspace_commit_error")
-                    finish_reason = None
-            else:
-                yield error_event("后端流提前结束，本轮未归档", "incomplete_stream")
+            try:
+                streamed = "".join(pieces)
+                stopped = finish_reason == "stop"
+                suffix = branch.chapter_suffix(streamed) if stopped else ""
+                if branch.finish(streamed, reported_usage, complete=stopped, finish_reason=finish_reason) != streamed + suffix:
+                    raise HTTPException(409, "该请求已提交；请使用相同 request_id 重放已归档结果")
+                finish_reason = branch.metadata["finish_reason"]
+                if hold_for_commit and streamed:
+                    yield sse({"content": streamed})
+                if suffix:
+                    yield sse({"content": suffix})
+            except HTTPException as exc:
+                yield error_event(str(exc.detail), "workspace_commit_error")
                 finish_reason = None
         if finish_reason:
             yield sse({}, finish_reason)

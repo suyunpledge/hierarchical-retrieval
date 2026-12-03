@@ -126,3 +126,28 @@ def test_relocating_with_an_invented_clue_does_not_replace_user_clarification():
     assert ANSWER not in answer and "？" in answer
     # A real user clarification begins a new turn with its own tool receipts.
     assert finish_memory_read(ANSWER, [guessed, source()]) == ANSWER
+
+
+def test_paged_source_must_cover_the_original_through_its_last_correction():
+    text = "先读旧数。文末更正为五。"
+
+    def page(start, end):
+        record = source()
+        record["args"].update(offset=start)
+        record["result"].update(
+            content=text[start:end],
+            offset=start,
+            chars=len(text),
+            next_offset=end if end < len(text) else None,
+        )
+        return record
+
+    start = [locate(), page(0, 4)]
+    assert finish_memory_read("旧数", start) != "旧数"
+    assert not needs_user_clue(start)
+    retry = read_followup(start)
+    args, _ = json.JSONDecoder().raw_decode(retry[retry.index("{") :])
+    assert args["offset"] == 4
+    assert finish_memory_read("五", [*start, page(6, len(text))]) != "五"
+    assert finish_memory_read("五", [*start, page(4, len(text))]) == "五"
+    assert finish_memory_read("五", [locate(), page(4, len(text))]) != "五"

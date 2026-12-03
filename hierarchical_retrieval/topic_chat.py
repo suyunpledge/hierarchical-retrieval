@@ -124,8 +124,10 @@ class BranchTurn:
             return ""
         return ("" if answer.endswith("\n") else "\n") + f"第{self.footer_chapter}章"
 
-    def finish(self, answer, usage=None, *, complete=True):
+    def finish(self, answer, usage=None, *, complete=True, finish_reason=None):
         if self.persist is not None:
+            if finish_reason is not None:
+                self.metadata["finish_reason"] = finish_reason
             if complete:
                 answer += self.chapter_suffix(answer)
             snapshot, answer = self.persist(answer, usage)
@@ -224,6 +226,8 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
                 revision=replay["revision"],
                 replay=True,
             )
+            if replay.get("finish_reason"):
+                meta["finish_reason"] = replay["finish_reason"]
             if "candidates" in replay:
                 meta["candidates"] = replay["candidates"]
             return BranchTurn([], meta, replay["assistant"])
@@ -246,6 +250,8 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
     meta.update(status=route["status"], topic=route.get("topic"))
     if route["status"] == "replay":
         meta.update(revision=route["revision"], replay=True)
+        if route.get("finish_reason"):
+            meta["finish_reason"] = route["finish_reason"]
         return BranchTurn([], meta, route["assistant"])
     if route["status"] == "clarify":
         meta["candidates"] = route["candidates"]
@@ -519,6 +525,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
             provider_cache=record,
             hot_prefix=observed(heat_state, blocks_sent, usage),
             reading_focus=reading["focus"] if reading else None,
+            finish_reason=meta.get("finish_reason"),
             include_messages=False,
             position=mode.position,
             wire_content=built["wire_user"],
@@ -527,6 +534,8 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         if mode.request_id:
             committed = workspace_call(store.replay, wid, mode.request_id, user, fingerprint=fingerprint)
             saved["revision"] = committed["revision"]
+            if committed.get("finish_reason"):
+                meta["finish_reason"] = committed["finish_reason"]
             answer = committed["assistant"]
         return saved, answer
 

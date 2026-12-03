@@ -150,7 +150,7 @@ class TopicWorkspaceStore:
                 CREATE TABLE IF NOT EXISTS topic_events (
                     workspace TEXT NOT NULL, topic TEXT NOT NULL, revision INTEGER NOT NULL,
                     kind TEXT NOT NULL, user TEXT NOT NULL, assistant TEXT,
-                    wire_content TEXT, source TEXT, request_id TEXT, fingerprint TEXT,
+                    wire_content TEXT, source TEXT, request_id TEXT, fingerprint TEXT, finish_reason TEXT,
                     PRIMARY KEY(workspace,topic,revision), UNIQUE(workspace,request_id));
                 CREATE INDEX IF NOT EXISTS topic_recent_model_turns ON topic_events(workspace) WHERE kind='turn';
                 CREATE VIEW IF NOT EXISTS topic_active_reading_focus AS
@@ -185,6 +185,8 @@ class TopicWorkspaceStore:
             # Check inside a write transaction so concurrent openers migrate only once.
             with db:
                 db.execute("BEGIN IMMEDIATE")
+                if "finish_reason" not in {row["name"] for row in db.execute("PRAGMA table_info(topic_events)")}:
+                    db.execute("ALTER TABLE topic_events ADD COLUMN finish_reason TEXT")
                 if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='topic_cache_profiles'").fetchone():
                     db.execute("""CREATE TABLE topic_cache_profiles (
                         workspace TEXT NOT NULL, topic TEXT NOT NULL, signature TEXT NOT NULL,
@@ -486,15 +488,16 @@ class TopicWorkspaceStore:
                 SELECT q.message_id,q.quote,m.hits,row_number() OVER(
                     PARTITION BY q.message_id ORDER BY m.hits DESC,q.id ASC) AS choice
                 FROM matches m JOIN topic_quotes q ON q.id=m.quote_id)
-                SELECT k.message_id,k.quote,k.hits,r.role,r.revision,e.kind,e.source
+                SELECT k.message_id,k.quote,k.hits,r.role,r.revision,e.kind,e.source,b.revision AS topic_revision
                 FROM ranked k JOIN topic_message_refs r ON r.workspace=? AND r.topic=? AND r.message_id=k.message_id
                 JOIN topic_events e ON e.workspace=r.workspace AND e.topic=r.topic AND e.revision=r.revision
+                JOIN topic_branches b ON b.workspace=r.workspace AND b.topic=r.topic
                 WHERE choice=1 ORDER BY hits DESC,k.message_id DESC LIMIT ?""",
                 (workspace, topic, *terms, workspace, topic, limit),
             )
             return [dict(row) for row in rows]
 
-    def matching_messages(self, workspace_id, topic, terms):
+    def matching_messages(self, workspace_id, topic, terms, *, include_sources=False):
         """Find query terms co-occurring in a user message, including across its quotes."""
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")
@@ -513,13 +516,17 @@ class TopicWorkspaceStore:
                 ), evidence AS (
                     SELECT message_id,group_concat(term,' ') AS terms FROM words GROUP BY message_id
                 ), ranked AS (
-                    SELECT *,row_number() OVER (PARTITION BY terms ORDER BY message_id DESC) AS n FROM evidence
+                    SELECT a.message_id,a.terms,r.revision,e.source,
+                        row_number() OVER (PARTITION BY a.terms,CASE WHEN ? THEN e.source END
+                                           ORDER BY a.message_id DESC) AS n
+                    FROM evidence a JOIN topic_message_refs r ON r.workspace=? AND r.topic=? AND r.message_id=a.message_id
+                    JOIN topic_events e ON (e.workspace,e.topic,e.revision)=(r.workspace,r.topic,r.revision)
                 )
-                SELECT a.message_id,r.revision,a.terms FROM ranked a
-                JOIN topic_message_refs r ON r.workspace=? AND r.topic=? AND r.message_id=a.message_id
-                WHERE n<=5""",
-                (workspace, topic, *terms, workspace, topic),
+                SELECT message_id,revision,terms,source FROM ranked WHERE n<=5""",
+                (workspace, topic, *terms, include_sources, workspace, topic),
             )
+            if include_sources:
+                return [(r["message_id"], r["revision"], frozenset(r["terms"].split()), r["source"]) for r in rows]
             return [(row["message_id"], row["revision"], frozenset(row["terms"].split())) for row in rows]
 
     def source_message(self, workspace_id, topic, message_id):
@@ -529,10 +536,11 @@ class TopicWorkspaceStore:
             raise ValueError("message_id must be a positive integer")
         with self._indexed_session(workspace, topic) as db:
             row = db.execute(
-                """SELECT r.message_id,r.role,r.revision,e.kind,e.source,
+                """SELECT r.message_id,r.role,r.revision,e.kind,e.source,b.revision AS topic_revision,
                 CASE WHEN r.role='assistant' THEN e.assistant WHEN e.kind='note' THEN coalesce(e.wire_content,e.user)
                 ELSE e.user END AS content FROM topic_message_refs r JOIN topic_events e
                 ON e.workspace=r.workspace AND e.topic=r.topic AND e.revision=r.revision
+                JOIN topic_branches b ON b.workspace=r.workspace AND b.topic=r.topic
                 WHERE r.workspace=? AND r.topic=? AND r.message_id=?""",
                 (workspace, topic, message_id),
             ).fetchone()
@@ -555,8 +563,23 @@ class TopicWorkspaceStore:
                 snapshot["hot_prefix"] = json.loads(row[0]) if row else None
             return snapshot
 
-    def _snapshot(self, db, workspace, topic, include_messages=True, *, include_events=False):
+    def _snapshot(self, db, workspace, topic, include_messages=True, *, include_events=False, through_revision=None):
         meta = self._metadata(db, workspace, topic)
+        historical = through_revision is not None and through_revision < meta["revision"]
+        if historical:
+            # A retried write acknowledges its own immutable event. Expose the
+            # newer head separately without mixing its messages into that receipt.
+            meta["head_revision"] = meta["revision"]
+            meta["revision"] = through_revision
+        if through_revision is not None:
+            # Bookmarks can move independently of events. Only the source on
+            # the acknowledged event is recoverable from a historical store.
+            origin = db.execute(
+                "SELECT source FROM topic_events WHERE workspace=? AND topic=? AND revision=?",
+                (workspace, topic, through_revision),
+            ).fetchone()
+            meta["source"] = origin["source"] or ""
+            meta["position"] = ""
         meta["breadcrumb"] = [workspace, topic] + ([meta["position"]] if meta["position"] else [])
         if not include_messages:
             return meta
@@ -565,12 +588,12 @@ class TopicWorkspaceStore:
                WHERE workspace=? AND topic=? ORDER BY rowid DESC LIMIT 1""",
             (workspace, topic),
         ).fetchone()
-        meta["provider_cache"] = dict(last_request) if last_request else None
+        meta["provider_cache"] = dict(last_request) if last_request and not historical else None
         messages = []
         rows = db.execute(
-            """SELECT kind,user,assistant,wire_content FROM topic_events WHERE workspace=? AND topic=?
+            """SELECT kind,user,assistant,wire_content FROM topic_events WHERE workspace=? AND topic=? AND revision<=?
                     ORDER BY revision""",
-            (workspace, topic),
+            (workspace, topic, meta["revision"]),
         )
         if include_events:
             meta["events"] = []
@@ -815,14 +838,16 @@ class TopicWorkspaceStore:
         return db.execute("SELECT coalesce(sum(revision),0) FROM topic_branches WHERE workspace=?",
                           (workspace,)).fetchone()[0]
 
-    def _replay(self, db, workspace, request_id, user, fingerprint, *, shared=False):
+    def _replay(self, db, workspace, request_id, user, fingerprint, *, shared=False, kind=None, note_input=None):
         if request_id is None:
             return None
         if self.agent_id is None or shared:
-            row = db.execute("""SELECT topic,revision,user,assistant,fingerprint FROM topic_events
+            row = db.execute("""SELECT topic,revision,kind,user,assistant,fingerprint,source,finish_reason,
+                                       CASE WHEN kind='note' THEN wire_content END AS note_text FROM topic_events
                                 WHERE workspace=? AND request_id=?""", (workspace, request_id)).fetchone()
         else:
-            row = db.execute("""SELECT e.topic,e.revision,e.user,e.assistant,e.fingerprint
+            row = db.execute("""SELECT e.topic,e.revision,e.kind,e.user,e.assistant,e.fingerprint,e.source,e.finish_reason,
+                                       CASE WHEN e.kind='note' THEN e.wire_content END AS note_text
                                 FROM topic_agent_events a JOIN topic_events e USING(workspace,topic,revision)
                                 WHERE a.workspace=? AND a.agent=? AND a.request_id=?""",
                              (workspace, self.agent_id, request_id)).fetchone()
@@ -847,9 +872,16 @@ class TopicWorkspaceStore:
                 "candidates": result["candidates"],
                 "route": result,
             }
+        if kind is not None and row["kind"] != kind:
+            raise TopicConflict("request_id already used for another operation")
+        if kind == "note" and (row["source"], row["note_text"]) != note_input:
+            raise TopicConflict("request_id already used with different note input")
         if row["user"] != user or row["fingerprint"] != fingerprint:
             raise TopicConflict("request_id already used with different input")
-        return {"topic": row["topic"], "assistant": row["assistant"], "revision": row["revision"]}
+        result = {"topic": row["topic"], "assistant": row["assistant"], "revision": row["revision"]}
+        if row["finish_reason"] is not None:
+            result["finish_reason"] = row["finish_reason"]
+        return result
 
     def replay(self, workspace_id, request_id, user, *, fingerprint=None):
         workspace = _identifier(workspace_id, "workspace_id")
@@ -875,6 +907,7 @@ class TopicWorkspaceStore:
         provider_cache=None,
         reading_focus=None,
         hot_prefix=None,
+        finish_reason=None,
     ):
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")
@@ -896,6 +929,7 @@ class TopicWorkspaceStore:
             provider_cache,
             reading_focus,
             hot_prefix,
+            finish_reason,
         )
 
     def add_note(
@@ -973,20 +1007,27 @@ class TopicWorkspaceStore:
         provider_cache=None,
         reading_focus=None,
         hot_prefix=None,
+        finish_reason=None,
     ):
         with self._session(write=True) as db:
             # An immutable L1 attachment belongs to the shared branch. Agent-local
             # retry keys only apply to personal questions, clarifications and notes.
-            replay = self._replay(db, workspace, request_id, user, fingerprint, shared=kind == "source")
+            stored_wire = wire_content if wire_content != user else None
+            replay = self._replay(
+                db, workspace, request_id, user, fingerprint, shared=kind == "source",
+                kind=kind, note_input=(source, stored_wire),
+            )
             if replay:
                 if replay["topic"] != topic:
                     raise TopicConflict("request_id already used for another topic")
-                return self._snapshot(db, workspace, topic, include_messages)
-            if kind == "source" and request_id is None and db.execute(
-                """SELECT 1 FROM topic_events WHERE workspace=? AND topic=? AND kind='source'
-                   AND source=? AND user=? LIMIT 1""", (workspace, topic, source, user)
-            ).fetchone():
-                return self._snapshot(db, workspace, topic, include_messages)
+                return self._snapshot(db, workspace, topic, include_messages, through_revision=replay["revision"])
+            if kind == "source" and request_id is None:
+                existing = db.execute(
+                    """SELECT revision FROM topic_events WHERE workspace=? AND topic=? AND kind='source'
+                       AND source=? AND user=? ORDER BY revision LIMIT 1""", (workspace, topic, source, user)
+                ).fetchone()
+                if existing:
+                    return self._snapshot(db, workspace, topic, include_messages, through_revision=existing["revision"])
             version, trail, pending = self._state(db, workspace)
             if expected_workspace_revision is not None and expected_workspace_revision != version:
                 raise TopicConflict("workspace navigation changed; retry against the current workspace")
@@ -996,8 +1037,8 @@ class TopicWorkspaceStore:
                 raise TopicConflict("topic changed; retry against the current revision")
             rev = old["revision"] + 1
             db.execute(
-                """INSERT INTO topic_events(workspace,topic,revision,kind,user,assistant,wire_content,source,request_id,fingerprint)
-                       VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                """INSERT INTO topic_events(workspace,topic,revision,kind,user,assistant,wire_content,source,request_id,fingerprint,finish_reason)
+                       VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     workspace,
                     topic,
@@ -1005,10 +1046,11 @@ class TopicWorkspaceStore:
                     kind,
                     user,
                     assistant,
-                    wire_content if wire_content != user else None,
+                    stored_wire,
                     source,
                     request_id if self.agent_id is None or kind == "source" else None,
                     fingerprint,
+                    finish_reason,
                 ),
             )
             if self.agent_id is not None and kind != "source":

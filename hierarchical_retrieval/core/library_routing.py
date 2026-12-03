@@ -4,6 +4,9 @@ import re
 
 from ..utils.text_processor import TextProcessor
 
+# A document reference can identify a catalogue topic even if the text of a
+# note does not repeat the document type. Keep the entire qualified title.
+_DOCUMENT_TITLE = re.compile(r"(.{2,}?)(?:清单|表格|登记簿|台账|单|表|簿|册)\Z")
 
 # Navigation and requested output describe the lookup, not the remembered event.
 _LOOKUP_WORDS = re.compile(
@@ -21,11 +24,17 @@ def _clue_text(value):
     return _LOOKUP_WORDS.sub(" ", value)
 
 
+def _literal_qualifier(text):
+    return bool(re.fullmatch(r"[\w-]+", text.strip()) and not re.search(r"[的和与]", text))
+
+
 def locate_topics(stores, workspace, query, clue=None):
     """Require a single evidence-supported scope; never break a tie by recency or default."""
     first = _clue_text(query)
     extra = _clue_text(clue) if clue is not None else ""
-    parts = [terms for text in (first, extra) if (terms := TextProcessor.query_terms(text))]
+    first_terms = TextProcessor.query_terms(first)
+    extra_terms = TextProcessor.query_terms(extra)
+    parts = [terms for terms in (first_terms, extra_terms) if terms]
     if not parts:
         return {"status": "clarify", "candidates": [], "reason": "请补充物件、人物、地点或动作线索。"}
 
@@ -35,29 +44,51 @@ def locate_topics(stores, workspace, query, clue=None):
     if len(supplied) > 256:
         raise ValueError("请提供更精简的事件线索。")
     branches = {}
+    topic_revisions = {}
+    title = _DOCUMENT_TITLE.fullmatch(extra.strip())
+    literal_query = extra_terms and _literal_qualifier(first)
+    literal_clue = _literal_qualifier(extra)
     for library, store in stores.items():
         for item in store.list_topics(workspace)["topics"]:
             topic = item["topic"]
-            rows = [
-                (support, (message_id, revision))
-                for message_id, revision, support in store.matching_messages(workspace, topic, supplied)
-                if all(support & terms for terms in parts)
-            ]
+            title_matches = bool(first_terms and title and title[1] in topic)
+            rows = []
+            for message_id, revision, support, source in store.matching_messages(
+                workspace, topic, supplied, include_sources=True
+            ):
+                if first_terms and not support & first_terms:
+                    continue
+                if literal_query and not first_terms <= support:
+                    continue
+                named = bool(first_terms and clue and source and clue.strip() == source)
+                metadata_match = named or title_matches
+                if extra_terms and not metadata_match:
+                    if literal_clue and not extra_terms <= support:
+                        continue
+                    if not support & extra_terms:
+                        continue
+                rows.append(
+                    (support | extra_terms if metadata_match else support, (message_id, revision), source)
+                )
             if rows:
                 branches[library, topic] = rows
+                topic_revisions[library, topic] = item["revision"]
 
     if not branches:
         return {"status": "missing", "candidates": [], "reason": "没有找到能同时印证所给线索的原句。"}
 
     # A longer match in another event can supersede a weak partial match. When
     # two records support different clues, neither score nor branch age decides.
-    patterns = {support for rows in branches.values() for support, _ in rows}
+    patterns = {support for rows in branches.values() for support, _, _ in rows}
     maximal = {support for support in patterns if not any(support < other for other in patterns)}
-    choices = [key for key, rows in branches.items() if any(support in maximal for support, _ in rows)]
+    choices = [key for key, rows in branches.items() if any(support in maximal for support, _, _ in rows)]
     scopes = [{"library": library, "topic": topic} for library, topic in choices]
     if len(scopes) != 1 or len(maximal) != 1:
-        return {"status": "clarify", "candidates": scopes,
-                "reason": "请用户补充当时的动作、物件或地点，以区分事件；保留原查询，用 clue 追加线索。"}
+        return {
+            "status": "clarify",
+            "candidates": scopes,
+            "reason": "请用户补充当时的动作、物件或地点，以区分事件；保留原查询，用 clue 追加线索。",
+        }
 
     best = max(maximal, key=len)
     if len(best) == 1 and len(supplied) > 2:
@@ -65,7 +96,20 @@ def locate_topics(stores, workspace, query, clue=None):
 
     # Return only the newest matching pointer. A fresh topic_source read is
     # required for the contents; discovery cannot put older answers in context.
-    message_id, revision = max(ref for support, ref in branches[choices[0]] if support == best)
+    tied = [(ref, origin) for support, ref, origin in branches[choices[0]] if support == best]
+    if len({origin for _, origin in tied}) > 1:
+        return {
+            "status": "clarify",
+            "candidates": scopes,
+            "reason": "同一话题下有多个来源，请补充来源或事件线索。",
+        }
+    message_id, revision = max(ref for ref, _ in tied)
     scope = scopes[0]
-    return {"status": "located", **scope, "message_id": message_id, "revision": revision,
-            "next_tool": "topic_source"}
+    return {
+        "status": "located",
+        **scope,
+        "message_id": message_id,
+        "revision": revision,
+        "topic_revision": topic_revisions[choices[0]],
+        "next_tool": "topic_source",
+    }

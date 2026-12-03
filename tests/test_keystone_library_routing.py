@@ -133,3 +133,51 @@ def test_distinct_events_within_same_branch_can_require_clarification(connect):
     result = call(worker, "topic_locate", query="打磨银框、搬运铜环")
     assert result["status"] == "clarify"
     assert "message_id" not in result
+
+
+def test_document_qualifier_must_match_the_entire_title_stem_or_the_note(connect):
+    worker = connect("reader", "east", "west")
+    note(worker, "east", "绕过木梯，读数是三格。", topic="泵房巡检")
+    note(worker, "west", "绕过木梯，读数是七格。", topic="仓库库存")
+    right = call(worker, "topic_locate", query="绕过木梯", clue="巡检表")
+    assert right["status"] == "located" and right["library"] == "east"
+    assert call(worker, "topic_locate", query="绕过木梯", clue="北楼巡检表")["status"] == "missing"
+    note(worker, "west", "绕过木梯，在南楼标本柜旁签到。", topic="值班")
+    assert call(worker, "topic_locate", query="绕过木梯", clue="北楼标本柜")["status"] == "missing"
+    assert call(worker, "topic_locate", query="北楼标本柜", clue="绕过木梯")["status"] == "missing"
+
+
+def test_overlapping_sources_in_one_topic_cannot_be_ordered_as_revisions(connect):
+    worker = connect("reader", "north", "south")
+    for origin in ["north-ledger", *(["south-ledger"] * 8)]:
+        call(worker, "topic_note", topic="仪表", text="回转手轮后记录压力。", source=origin)
+    tied = call(worker, "topic_locate", query="回转手轮")
+    assert tied["status"] == "clarify" and "message_id" not in tied
+    source = call(worker, "topic_locate", query="回转手轮", clue="north-ledger")
+    assert source["status"] == "located" and source["revision"] == 1
+
+
+@pytest.mark.parametrize("discovery", ["topic_locate", "topic_search"])
+def test_branch_correction_between_lookup_and_read_requires_new_lookup(connect, discovery):
+    from hierarchical_retrieval.keystone_grounding import (
+        finish_memory_read,
+        needs_user_clue,
+    )
+
+    reader = connect("reader", "red", "blue")
+    writer = connect("writer", "red", "blue")
+    note(writer, "red", "巡查灯塔：值班人为林怡。")
+    args = {"query": "巡查灯塔"} if discovery == "topic_locate" else {"topic": "交接", "query": "巡查灯塔"}
+
+    def event(name, params):
+        return {"name": name, "ok": True, "args": params, "result": call(reader, name, **params)}
+
+    before = event(discovery, args)
+    note(writer, "red", "巡查灯塔：值班人更正为丁岸。")
+    source = event("topic_source", {"topic": "交接", "library": "red", "message_id": 1})
+    assert "林怡" in source["result"]["content"]
+    assert finish_memory_read("林怡", [before, source]) != "林怡"
+    assert not needs_user_clue([before, source])
+    fresh = event(discovery, args)
+    current = event("topic_source", {"topic": "交接", "library": "red", "message_id": 2})
+    assert finish_memory_read("丁岸", [before, source, fresh, current]) == "丁岸"
