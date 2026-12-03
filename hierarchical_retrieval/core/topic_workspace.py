@@ -494,6 +494,32 @@ class TopicWorkspaceStore:
             )
             return [dict(row) for row in rows]
 
+    def matching_messages(self, workspace_id, topic, terms):
+        """Find query terms co-occurring in a user message, including across its quotes."""
+        workspace = _identifier(workspace_id, "workspace_id")
+        topic = _identifier(topic, "topic")
+        terms = sorted(set(terms))
+        if not terms:
+            return []
+        placeholders = ",".join("?" for _ in terms)
+        with self._indexed_session(workspace, topic) as db:
+            rows = db.execute(
+                f"""WITH words AS (
+                    SELECT DISTINCT q.message_id,t.term FROM topic_terms t
+                    JOIN topic_quotes q ON q.id=t.quote_id
+                    JOIN topic_message_refs r ON (r.workspace,r.topic,r.message_id)=(q.workspace,q.topic,q.message_id)
+                    WHERE t.workspace=? AND t.topic=? AND t.term IN ({placeholders}) AND r.role='user'
+                    ORDER BY q.message_id,t.term
+                ), evidence AS (
+                    SELECT message_id,group_concat(term,' ') AS terms FROM words GROUP BY message_id
+                ), ranked AS (
+                    SELECT *,row_number() OVER (PARTITION BY terms ORDER BY message_id DESC) AS n FROM evidence
+                )
+                SELECT message_id,terms FROM ranked WHERE n<=5""",
+                (workspace, topic, *terms),
+            )
+            return [(row["message_id"], frozenset(row["terms"].split())) for row in rows]
+
     def source_message(self, workspace_id, topic, message_id):
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")

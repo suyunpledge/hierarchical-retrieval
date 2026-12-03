@@ -86,16 +86,19 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
             "next_offset": end if end < len(content) else None,
         }
 
-    def wrap(fn):
+    def wrap(fn, *, all_libraries=False):
         def invoke(args, ctx):
             try:
                 params = dict(args)
-                name = params.pop("library", default) if default is not None else None
-                if name not in stores:
-                    raise ValueError("此 Agent 未绑定该记忆库。")
-                result = fn(stores[name], **params)
-                if name is not None:
-                    result = {**result, "library": name}
+                if all_libraries:
+                    result = fn(stores, workspace_id, **params)
+                else:
+                    name = params.pop("library", default) if default is not None else None
+                    if name not in stores:
+                        raise ValueError("此 Agent 未绑定该记忆库。")
+                    result = fn(stores[name], **params)
+                    if name is not None:
+                        result = {**result, "library": name}
             except (ValueError, KeyError, TypeError) as exc:
                 return ToolResult(False, error=str(exc))
             return ToolResult(True, json.dumps(result, ensure_ascii=False))
@@ -104,6 +107,29 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
 
     text = {"type": "string"}
     number = {"type": "integer"}
+    if default is not None:
+        from .core.library_routing import locate_topics
+
+        registry.register(
+            ToolSpec(
+                "topic_locate",
+                "未指定库或话题时先按用户的物件、动作、地点等线索查原句。located 后按返回的库、"
+                "话题和消息编号读取原文核对版本；clarify 时向用户询问区别，保留原查询并用 clue 补充。",
+                wrap(locate_topics, all_libraries=True),
+                read_only=True,
+                schema={
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "原问中的事件线索"},
+                        "clue": {"type": "string", "description": "可选，用户澄清时追加的线索"},
+                    },
+                    "required": ["query"],
+                    "additionalProperties": False,
+                },
+            ),
+            trusted=True,
+            effect=ToolEffect.READ,
+        )
     tools = [
         ("topic_list", "列出当前聊天工作区的话题、停留位置及活动分支。", listing, {}, ToolEffect.READ),
         (
@@ -160,6 +186,8 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
     for name, desc, fn, schema, effect in tools:
         required = [key for key in schema if key in {"topic", "query", "message_id", "text", "resource", "field"}]
         if len(stores) > 1:
+            if name in {"topic_list", "topic_search", "topic_source"}:
+                desc += " 用户没有点明库或话题时（含补充线索的追问），先用 topic_locate 查证来源。"
             schema["library"] = {"type": "string", "enum": list(stores), "description": f"默认库 {default}"}
         registry.register(
             ToolSpec(name, desc, wrap(fn), read_only=effect == ToolEffect.READ, schema={
