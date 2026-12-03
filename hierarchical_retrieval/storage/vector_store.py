@@ -2,11 +2,14 @@
 向量存储模块 —— 基于 FAISS 的本地向量索引
 """
 
+import copy
 import json
-import os
 import logging
+import os
 import threading
 import uuid
+import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
@@ -40,85 +43,116 @@ class VectorStore(StorageBase):
         self._entry_to_ids: dict[str, list[int]] = {}
         # 增量落盘脏标记（N-perf 修复: 写操作不再每次全量重写索引）
         self._dirty = False
+        self._load_error = None
 
         self._load_index()
 
     # ── 延迟导入 FAISS（避免没有 GPU 时报错） ──────────────────
     @property
     def index(self):
-        if self._index is None:
-            import faiss
-            self._index = faiss.IndexFlatIP(self.dimension)
-            # 从磁盘恢复已有数据
-            self._load_index()
+        with self._access():
             if self._index is None:
+                import faiss
                 self._index = faiss.IndexFlatIP(self.dimension)
-        return self._index
+            return self._index
 
     # ── 持久化 ──────────────────────────────────────────────────
 
-    def _index_path(self) -> Path:
-        return self.root / "vector_index.faiss"
+    @contextmanager
+    def _access(self):
+        with self._lock:
+            if self._load_error is not None:
+                # The previous write and its rollback both encountered an I/O error.
+                self._load_index()
+            yield
 
-    def _meta_path(self) -> Path:
-        return self.root / "metadata.json"
+    @contextmanager
+    def _change(self):
+        with self._access():
+            try:
+                yield
+            except Exception:
+                self._load_index()
+                raise
+            self.flush()
+
+    @staticmethod
+    def _metadata_copy(metadata):
+        if metadata is None:
+            return {}
+        if not isinstance(metadata, dict):
+            raise TypeError("metadata must be a dictionary")
+        if metadata.get("entry_id") is not None and not isinstance(metadata["entry_id"], str):
+            raise ValueError("metadata entry_id must be a string")
+        return copy.deepcopy(metadata)
 
     def _save_index(self):
         import faiss
-        index_path = self._index_path()
-        meta_path = self._meta_path()
-        index_tmp = index_path.with_name(f".{index_path.name}.{uuid.uuid4().hex}.tmp")
-        meta_tmp = meta_path.with_name(f".{meta_path.name}.{uuid.uuid4().hex}.tmp")
-        faiss.write_index(self.index, str(index_tmp))
+        path = self.root / "vector_snapshot.zip"
+        tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
         meta = {
             "id_map": self._id_map,
             "reverse_map": {str(k): v for k, v in self._reverse_map.items()},
             "metadata": self._metadata,
             "next_id": self._next_id,
             "dimension": self.dimension,
-            "entry_to_ids": {k: v for k, v in self._entry_to_ids.items()},
         }
-        meta_tmp.write_text(
-            json.dumps(meta, ensure_ascii=False, default=str), encoding="utf-8"
-        )
-        os.replace(index_tmp, index_path)
-        os.replace(meta_tmp, meta_path)
+        try:
+            with tmp.open("wb") as file:
+                # Stream FAISS directly into the uncompressed snapshot. Only one
+                # directory entry needs publication for the vector rows and their IDs.
+                with zipfile.ZipFile(file, "w") as snapshot:
+                    with snapshot.open("vector_index.faiss", "w", force_zip64=True) as stream:
+                        faiss.write_index(self.index, faiss.PyCallbackIOWriter(stream.write))
+                    snapshot.writestr("metadata.json", json.dumps(meta, ensure_ascii=False, default=str))
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
 
     def _load_index(self):
-        idx_path = self._index_path()
-        meta_path = self._meta_path()
-        if idx_path.exists() != meta_path.exists():
-            raise RuntimeError("向量索引文件不完整，拒绝使用空索引覆盖已有数据")
-        if idx_path.exists() and meta_path.exists():
-            try:
+        path = self.root / "vector_snapshot.zip"
+        idx_path = self.root / "vector_index.faiss"
+        meta_path = self.root / "metadata.json"
+        try:
+            if path.exists():
                 import faiss
-                self._index = faiss.read_index(str(idx_path))
+                with zipfile.ZipFile(path) as snapshot:
+                    meta = json.loads(snapshot.read("metadata.json"))
+                    with snapshot.open("vector_index.faiss") as stream:
+                        index = faiss.read_index(faiss.PyCallbackIOReader(stream.read))
+            elif idx_path.exists() or meta_path.exists():
+                import faiss
+                index = faiss.read_index(str(idx_path))
                 meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                stored_dimension = int(meta.get("dimension", self.dimension))
-                if stored_dimension != self.dimension or self._index.d != stored_dimension:
-                    raise ValueError(
-                        f"向量索引维度不匹配: 索引={self._index.d}, 元数据={stored_dimension}, 配置={self.dimension}"
-                    )
-                self._id_map = meta["id_map"]
-                self._reverse_map = {int(k): v for k, v in meta["reverse_map"].items()}
-                self._metadata = meta["metadata"]
-                self._next_id = meta["next_id"]
-                eti = meta.get("entry_to_ids")
-                if isinstance(eti, dict):
-                    self._entry_to_ids = {k: list(v) for k, v in eti.items()}
-                else:
-                    # 旧版文件无正排索引: 从 metadata 惰性重建
-                    for ext, md in self._metadata.items():
-                        eid = (md or {}).get("entry_id")
-                        if not eid:
-                            continue
-                        fid = self._id_map.get(ext, -1)
-                        if fid >= 0:
-                            self._entry_to_ids.setdefault(eid, []).append(fid)
-                self._dirty = False
-            except Exception as e:
-                self._index = None
-                raise RuntimeError(f"加载向量索引失败，拒绝使用空索引覆盖已有数据: {e}") from e
+            else:
+                index = None
+                meta = {"id_map": {}, "reverse_map": {}, "metadata": {}, "next_id": 0}
+            if index is not None and (
+                index.d != self.dimension or int(meta.get("dimension", self.dimension)) != self.dimension
+                or index.ntotal != meta["next_id"]
+            ):
+                raise ValueError("向量维度或行数与已提交的元数据不符")
+            id_map = meta["id_map"]
+            reverse = {int(k): v for k, v in meta["reverse_map"].items()}
+            if (len(id_map) != len(reverse) or id_map.keys() != meta["metadata"].keys()
+                    or any(not 0 <= fid < meta["next_id"] or reverse.get(fid) != ext
+                           for ext, fid in id_map.items())):
+                raise ValueError("向量行与外部 ID 映射不符")
+            # Rebuild from the authoritative mapping, including older stores without this index.
+            entry_ids = {}
+            for ext, md in meta["metadata"].items():
+                if (eid := (md or {}).get("entry_id")):
+                    entry_ids.setdefault(eid, []).append(id_map[ext])
+            self._index, self._id_map, self._reverse_map = index, id_map, reverse
+            self._metadata, self._next_id = meta["metadata"], meta["next_id"]
+            self._entry_to_ids = entry_ids
+            self._dirty = False
+            self._load_error = None
+        except Exception as exc:
+            self._load_error = exc
+            raise RuntimeError(f"加载向量索引失败，拒绝使用空索引覆盖已有数据: {exc}") from exc
 
     # ── 核心操作 ────────────────────────────────────────────────
 
@@ -139,21 +173,22 @@ class VectorStore(StorageBase):
                 external_id,
             )
             return -1
-        with self._lock:
+        if not isinstance(external_id, str) or not external_id:
+            raise ValueError("external_id must be a nonempty string")
+        with self._change():
             if external_id in self._id_map:
                 return self._id_map[external_id]
+            metadata = self._metadata_copy(metadata)
             faiss_id = self._next_id
             self.index.add(vec)
             self._id_map[external_id] = faiss_id
             self._reverse_map[faiss_id] = external_id
-            self._metadata[external_id] = metadata or {}
+            self._metadata[external_id] = metadata
             self._next_id += 1
             entry_id = (metadata or {}).get("entry_id")
             if entry_id:
                 self._entry_to_ids.setdefault(entry_id, []).append(faiss_id)
             self._dirty = True
-            self._save_index()
-            self._dirty = False
         return faiss_id
 
     def add_many(self, items: list[tuple[str, np.ndarray, Optional[dict]]]) -> None:
@@ -163,6 +198,8 @@ class VectorStore(StorageBase):
         prepared = []
         seen_ids = set()
         for external_id, vector, metadata in items:
+            if not isinstance(external_id, str) or not external_id:
+                raise ValueError("external_id must be a nonempty string")
             vec = np.asarray(vector, dtype=np.float32)
             if external_id in seen_ids:
                 continue
@@ -177,10 +214,10 @@ class VectorStore(StorageBase):
                 )
                 continue
             seen_ids.add(external_id)
-            prepared.append((external_id, vec, metadata))
+            prepared.append((external_id, vec, self._metadata_copy(metadata)))
         if not prepared:
             return
-        with self._lock:
+        with self._change():
             items = [item for item in prepared if item[0] not in self._id_map]
             if not items:
                 return
@@ -191,26 +228,30 @@ class VectorStore(StorageBase):
                 self._next_id += 1
                 self._id_map[external_id] = faiss_id
                 self._reverse_map[faiss_id] = external_id
-                self._metadata[external_id] = metadata or {}
+                self._metadata[external_id] = metadata
                 entry_id = (metadata or {}).get("entry_id")
                 if entry_id:
                     self._entry_to_ids.setdefault(entry_id, []).append(faiss_id)
             self._dirty = True
-            self._save_index()
-            self._dirty = False
 
     def flush(self) -> None:
         """脏标记落盘（原子写）。崩溃时最多丢失最近一批未 flush 的更新。"""
-        with self._lock:
+        with self._access():
             if self._dirty:
-                self._save_index()
+                try:
+                    self._save_index()
+                except Exception:
+                    # Keep a failed batch out of live queries and ID deduplication.
+                    # A caller may retry in this process or after reopening the store.
+                    self._load_index()
+                    raise
                 self._dirty = False
 
     def vectors_by_entry(self, entry_id: str) -> list[tuple[str, np.ndarray, dict]]:
         """Read the vectors and metadata for one entry under the index lock."""
-        with self._lock:
+        with self._access():
             return [
-                (ext_id, self.index.reconstruct(faiss_id), self._metadata[ext_id])
+                (ext_id, self.index.reconstruct(faiss_id), copy.deepcopy(self._metadata[ext_id]))
                 for faiss_id in self._entry_to_ids.get(entry_id, [])
                 if (ext_id := self._reverse_map.get(faiss_id)) is not None
             ]
@@ -249,18 +290,20 @@ class VectorStore(StorageBase):
 
         返回: [{"id": str, "score": float, "metadata": dict}, ...]
         """
-        if top_k <= 0 or self.index.ntotal == 0:
+        if top_k <= 0:
             return []
         q = np.asarray(query_vector, dtype=np.float32)
         if q.ndim == 1:
             q = q[np.newaxis, :]
         if q.shape != (1, self.dimension) or not np.isfinite(q).all():
             return []
-        with self._lock:
+        with self._access():
             # delete() 只做逻辑删除，被删向量仍留在 FAISS 中并可能占据
             # top_k 名额，导致实际返回远少于 top_k。按墓碑数量多取一些
             # 再过滤，保证有效结果数不被回滚/删除操作吞掉。
             ntotal = self.index.ntotal
+            if not ntotal:
+                return []
             tombstones = max(0, ntotal - len(self._id_map))
             fetch_k = min(ntotal, top_k + tombstones)
             scores, indices = self.index.search(q, fetch_k)
@@ -274,27 +317,36 @@ class VectorStore(StorageBase):
                 results.append({
                     "id": ext_id,
                     "score": float(score),
-                    "metadata": self._metadata.get(ext_id, {}),
+                    "metadata": copy.deepcopy(self._metadata.get(ext_id, {})),
                 })
                 if len(results) >= top_k:
                     break
         return results
 
     def get_metadata(self, external_id: str) -> Optional[dict]:
-        return self._metadata.get(external_id)
+        with self._access():
+            return copy.deepcopy(self._metadata.get(external_id))
 
     def update_metadata(self, external_id: str, metadata: dict) -> bool:
-        with self._lock:
+        with self._change():
             if external_id not in self._metadata:
                 return False
-            self._metadata[external_id].update(metadata)
+            metadata = self._metadata_copy(metadata)
+            current = self._metadata[external_id]
+            old_entry = current.get("entry_id")
+            new_entry = metadata.get("entry_id", old_entry)
+            if old_entry != new_entry:
+                fid = self._id_map[external_id]
+                if old_entry:
+                    ids = self._entry_to_ids[old_entry]
+                    ids.remove(fid)
+                    if not ids:
+                        del self._entry_to_ids[old_entry]
+                if new_entry:
+                    self._entry_to_ids.setdefault(new_entry, []).append(fid)
+            current.update(metadata)
             self._dirty = True
-        # N-review2: 低频写操作兜底落盘（锁外执行）
-        try:
-            self.flush()
-        except Exception as _e:
-            logger.warning(f"[VectorStore] update_metadata flush 失败: {_e}")
-        return True
+            return True
 
     def delete(self, key: str) -> bool:
         """删除（当前 FAISS 不支持按 id 删除，仅标记清除）"""
@@ -307,7 +359,8 @@ class VectorStore(StorageBase):
         全量索引重写（O(n²) I/O）。
         """
         removed = 0
-        with self._lock:
+        keys = tuple(keys)
+        with self._change():
             for key in keys:
                 if key not in self._id_map:
                     continue
@@ -323,12 +376,6 @@ class VectorStore(StorageBase):
                 removed += 1
             if removed:
                 self._dirty = True
-        # N-review2: 低频写操作兜底落盘（锁外执行，避免锁内 I/O）
-        if removed:
-            try:
-                self.flush()
-            except Exception as e:
-                logger.warning("[VectorStore] delete flush 失败: %s", e)
         return removed
 
     # ── StorageBase 接口 ────────────────────────────────────────
@@ -339,12 +386,15 @@ class VectorStore(StorageBase):
             self.add(key, np.array(value["vector"]), value.get("metadata"))
 
     def load(self, key: str) -> Optional[Any]:
-        if key in self._metadata:
-            return {"id": key, "metadata": self._metadata[key]}
-        return None
+        with self._access():
+            if key in self._metadata:
+                return {"id": key, "metadata": copy.deepcopy(self._metadata[key])}
+            return None
 
     def list_keys(self, prefix: str = "") -> list[str]:
-        return sorted(k for k in self._id_map if k.startswith(prefix))
+        with self._access():
+            return sorted(k for k in self._id_map if k.startswith(prefix))
 
     def count(self, prefix: str = "") -> int:
-        return sum(1 for k in self._id_map if k.startswith(prefix))
+        with self._access():
+            return sum(1 for k in self._id_map if k.startswith(prefix))

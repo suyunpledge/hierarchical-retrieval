@@ -12,9 +12,9 @@ import copy
 import hashlib
 import json
 import logging
+import threading
 import time
 import uuid
-import threading
 from collections import OrderedDict
 from typing import Optional
 
@@ -23,8 +23,8 @@ import numpy as np
 from ..config import HConfig
 from ..storage.local_storage import LocalStorage
 from ..storage.vector_store import VectorStore
-from .embedding import NomicEmbedding
 from ..utils.text_processor import TextProcessor
+from .embedding import NomicEmbedding
 
 logger = logging.getLogger(__name__)
 
@@ -69,14 +69,64 @@ class CloudCache:
                 self._content_index = json.loads(
                     self._content_index_path.read_text(encoding="utf-8")
                 )
-            except Exception as e:
-                logger.warning("加载内容去重索引失败（忽略）: %s", e)
+                if not isinstance(self._content_index, dict):
+                    raise TypeError("expected a content hash mapping")
+            except (TypeError, ValueError) as e:
+                self._content_index = {}
+                logger.warning("将从已落盘原文重建内容去重索引: %s", e)
 
         self._record_cache: "OrderedDict[str, dict]" = OrderedDict()
         self._record_cache_lock = threading.RLock()
         self._record_cache_capacity = max(0, int(self.config.fulltext_cache_size))
         self._record_hits = 0
         self._record_misses = 0
+        self._pending = self._text_store.load("pending_content")
+        self._recover_pending()
+        self._repair_legacy_content_index()
+
+    def _recover_pending(self):
+        """Recover a single interrupted L1 write before accepting another."""
+        if self._pending is None:
+            return
+        entry_id = self._pending["entry_id"]
+        if self._pending.get("operation") == "delete":
+            # Finish an accepted deletion even when the process exited between
+            # vector publication, record removal, and replacement of its dedupe map.
+            self._vector_store.delete_many(self._vector_store.list_keys(prefix=f"{entry_id}_chunk_"))
+            self._delete_record(entry_id)
+            self._chunk_map.pop(entry_id, None)
+            updated = {key: eid for key, eid in self._content_index.items() if eid != entry_id}
+            if len(updated) != len(self._content_index):
+                self._text_store.save("content_index", updated)
+                self._content_index = updated
+        elif self._content_index.get(self._pending["content_hash"]) != entry_id:
+            chunks = self._pending["total_chunks"]
+            self._vector_store.delete_many(f"{entry_id}_chunk_{i}" for i in range(chunks))
+            self._delete_record(entry_id)
+            self._chunk_map.pop(entry_id, None)
+        self._text_store.delete("pending_content")
+        self._pending = None
+
+    def _repair_legacy_content_index(self):
+        """Older versions could acknowledge a write after losing the dedupe sidecar."""
+        entries = set(self.list_entries())
+        repaired = {key: eid for key, eid in self._content_index.items() if isinstance(eid, str) and eid in entries}
+        for eid in sorted(entries.difference(repaired.values())):
+            record = self._text_store.load(eid)
+            text = record.get("full_text") if isinstance(record, dict) else None
+            if not isinstance(text, str):
+                continue
+            digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            if digest in repaired:
+                continue
+            chunks = (record.get("meta") or {}).get("total_chunks", 0)
+            if type(chunks) is int and chunks > 0 and all(
+                self._vector_store.get_metadata(f"{eid}_chunk_{i}") is not None for i in range(chunks)
+            ):
+                repaired[digest] = eid
+        if repaired != self._content_index:
+            self._text_store.save("content_index", repaired)
+            self._content_index = repaired
 
     def _load_record(self, entry_id: str) -> Optional[dict]:
         # 同步磁盘读取和回填，合并并发 miss；避免旧读取覆盖刚写入的记录。
@@ -84,6 +134,8 @@ class CloudCache:
             return self._load_record_locked(entry_id)
 
     def _load_record_locked(self, entry_id: str) -> Optional[dict]:
+        if self._unpublished(entry_id):
+            return None
         if self._record_cache_capacity > 0:
             with self._record_cache_lock:
                 record = self._record_cache.get(entry_id)
@@ -161,6 +213,7 @@ class CloudCache:
         # Hold the dedupe lock across the complete write so concurrent
         # requests with identical content cannot both append vectors.
         with self._content_lock:
+            self._recover_pending()
             if dedupe and content_hash in self._content_index:
                 existing = self._content_index[content_hash]
                 logger.info("CloudCache 内容重复，复用条目 %s", existing)
@@ -170,7 +223,12 @@ class CloudCache:
             chunks = TextProcessor.split_chunks(text)
             if not chunks:
                 raise ValueError("CloudCache.store(): 文本无法切分")
-            vectors = self.embedding.embed_batch(chunks, strict=True)
+            vectors = [np.asarray(row, dtype=np.float32) for row in self.embedding.embed_batch(chunks, strict=True)]
+            if len(vectors) != len(chunks) or any(
+                row.shape != (self.config.embedding_dim,) or not NomicEmbedding.is_valid(row)
+                for row in vectors
+            ):
+                raise ValueError("Embedding batch must contain one valid vector per chunk")
             meta = {
                 "entry_id": entry_id,
                 "timestamp": timestamp,
@@ -178,9 +236,11 @@ class CloudCache:
                 "total_length": len(text),
                 **(metadata or {}),
             }
-            self._save_record(entry_id, {"meta": meta, "full_text": text})
-            self._chunk_map[entry_id] = {}
+            intent = {"content_hash": content_hash, "entry_id": entry_id, "total_chunks": len(chunks)}
+            self._text_store.save("pending_content", intent)
+            self._pending = intent
             try:
+                self._save_record(entry_id, {"meta": meta, "full_text": text})
                 self._vector_store.add_many([
                     (
                         f"{entry_id}_chunk_{idx}",
@@ -194,24 +254,15 @@ class CloudCache:
                     )
                     for idx, (chunk, vec) in enumerate(zip(chunks, vectors))
                 ])
+                # Publish the hash last. A failed publication leaves the old mapping intact.
+                updated = {**self._content_index, content_hash: entry_id}
+                self._text_store.save("content_index", updated)
+                self._content_index = updated
             except Exception:
-                self._chunk_map.pop(entry_id, None)
-                self._delete_record(entry_id)
+                self._recover_pending()
                 raise
-            for idx, chunk in enumerate(chunks):
-                self._chunk_map[entry_id][idx] = chunk
-
-            # Register the hash only after all L1 writes succeeded.
-            self._content_index[content_hash] = entry_id
-            tmp = self._content_index_path.with_suffix(".json.tmp")
-            try:
-                tmp.write_text(
-                    json.dumps(self._content_index, ensure_ascii=False),
-                    encoding="utf-8",
-                )
-                tmp.replace(self._content_index_path)
-            except Exception as e:
-                logger.warning("写入内容去重索引失败: %s", e)
+            self._chunk_map[entry_id] = dict(enumerate(chunks))
+            self._recover_pending()
             logger.info("CloudCache 写入: %s (%d 块, %d 字符)", entry_id, len(chunks), len(text))
             return entry_id
 
@@ -293,6 +344,7 @@ class CloudCache:
                 "timestamp": r["metadata"].get("timestamp", 0),
             }
             for r in self._vector_store.search(q_vec, top_k=top_k)
+            if not self._unpublished(r["metadata"].get("entry_id"))
         ]
 
     def attach_full_text(self, items: list[dict]) -> list[dict]:
@@ -303,13 +355,13 @@ class CloudCache:
             if eid not in full_texts:
                 full_texts[eid] = self.get_full_text(eid) if eid else None
             item["full_text"] = full_texts[eid]
-        return items
+        return [item for item in items if item["full_text"] is not None]
 
     def adjacent_chunks(self, hit: dict) -> list[dict]:
         """按已命中的段落定位同一条目的前后两段，兼容已有向量索引。"""
         entry_id = hit.get("entry_id")
         index = hit.get("chunk_index")
-        if not entry_id or not isinstance(index, int) or index < 0:
+        if not entry_id or self._unpublished(entry_id) or not isinstance(index, int) or index < 0:
             return []
         neighbors = []
         for offset in (-1, 1):
@@ -351,6 +403,8 @@ class CloudCache:
                     if record:
                         full_texts[entry_id] = record.get("full_text", "")
             full_text = full_texts[entry_id]
+            if full_text is None:
+                continue
 
             enriched.append({
                 "entry_id": entry_id,
@@ -373,7 +427,8 @@ class CloudCache:
         """
         content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         with self._content_lock:
-            return content_hash in self._content_index
+            eid = self._content_index.get(content_hash)
+            return eid is not None and not self._unpublished(eid)
 
     def get_full_text(self, entry_id: str) -> Optional[str]:
         """按 entry_id 获取完整全文"""
@@ -398,27 +453,15 @@ class CloudCache:
 
     def delete_entry(self, entry_id: str) -> bool:
         """Remove an entry and its indexed chunks during a failed ingest."""
-        record = self._load_record(entry_id)
-        if not record:
-            return False
-        total_chunks = int((record.get("meta") or {}).get("total_chunks", 0))
-        self._vector_store.delete_many(
-            f"{entry_id}_chunk_{idx}" for idx in range(total_chunks)
-        )
-        self._chunk_map.pop(entry_id, None)
-        self._delete_record(entry_id)
         with self._content_lock:
-            hashes = [h for h, eid in self._content_index.items() if eid == entry_id]
-            for content_hash in hashes:
-                self._content_index.pop(content_hash, None)
-            if hashes:
-                tmp = self._content_index_path.with_suffix(".json.tmp")
-                tmp.write_text(
-                    json.dumps(self._content_index, ensure_ascii=False),
-                    encoding="utf-8",
-                )
-                tmp.replace(self._content_index_path)
-        return True
+            self._recover_pending()
+            if self._load_record(entry_id) is None:
+                return False
+            intent = {"operation": "delete", "entry_id": entry_id}
+            self._text_store.save("pending_content", intent)
+            self._pending = intent
+            self._recover_pending()
+            return True
 
     def get_metadata(self, entry_id: str) -> Optional[dict]:
         """按 entry_id 获取元数据"""
@@ -429,11 +472,17 @@ class CloudCache:
 
     def list_entries(self) -> list[str]:
         """列出所有缓存条目 ID"""
-        return self._text_store.list_keys(prefix="cc_")
+        return [eid for eid in self._text_store.list_keys(prefix="cc_") if not self._unpublished(eid)]
+
+    def _unpublished(self, eid):
+        pending = self._pending
+        return bool(pending and pending["entry_id"] == eid and (
+            pending.get("operation") == "delete" or self._content_index.get(pending["content_hash"]) != eid
+        ))
 
     def count(self) -> int:
         """缓存条目总数"""
-        return self._text_store.count(prefix="cc_")
+        return len(self.list_entries())
 
     def flush(self) -> None:
         """将全文向量索引的待持久化变更写入磁盘。"""
