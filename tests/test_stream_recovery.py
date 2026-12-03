@@ -9,6 +9,11 @@ import api_server as api
 from hierarchical_retrieval.topic_chat import workspace_store
 
 
+def test_accounting_only_stream_frame_preserves_usage_without_ending_the_turn():
+    usage = {"prompt_tokens": 31, "completion_tokens": 4}
+    assert api._stream_parts({"usage": usage}, True, True) == ("", None, usage)
+
+
 @pytest.mark.parametrize(
     ("openai", "bad_frame", "error_type"),
     [
@@ -128,3 +133,34 @@ def test_retry_after_restart_preserves_length_finish_across_protocol_modes(
                 assert choice["message"]["content"] == "cut off"
             assert choice["finish_reason"] == "length"
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("openai", [True, False])
+def test_explicitly_unfinished_nonstream_response_does_not_claim_request_id(tmp_path, monkeypatch, openai):
+    monkeypatch.setattr(api.config, "storage_root", str(tmp_path))
+    monkeypatch.setattr(api, "API_TOKEN", "")
+    monkeypatch.setattr(api, "_chat_backend_is_openai", lambda: openai)
+    outcomes = iter([False, True])
+
+    class Reply:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            done = next(outcomes)
+            message = {"content": "verified" if done else "unfinished"}
+            if openai:
+                return {"choices": [{"message": message, "finish_reason": "stop" if done else None}]}
+            return {"message": message, "done": done}
+
+    monkeypatch.setattr(api.requests, "post", lambda *a, **k: Reply())
+    body = {
+        "messages": [{"role": "user", "content": "Confirm receipt."}],
+        "topic_workspace": {"workspace_id": "desk", "topic": "draft", "request_id": "same"},
+    }
+    with TestClient(api.app) as client:
+        url = "/v1/chat/completions"
+        assert client.post(url, json=body).status_code == 502
+        assert workspace_store(str(tmp_path)).snapshot("desk", "draft")["revision"] == 0
+        assert client.post(url, json=body).json()["choices"][0]["message"]["content"] == "verified"
+        assert client.post(url, json=body).json()["topic_workspace"]["replay"]

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hierarchical-retrieval"
-version = "0.5.0"
+dynamic = ["version"]
 description = "分级检索开发工具包 — 全文缓存 + 关键句库 + 话题界域三级架构，兼容 nomic-embed-text"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -54,6 +54,12 @@ dev = [
     "build>=1.0",
     "twine>=4.0",
 ]
+
+[tool.setuptools]
+py-modules = ["api_server"]
+
+[tool.setuptools.dynamic]
+version = {attr = "hierarchical_retrieval.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["."]

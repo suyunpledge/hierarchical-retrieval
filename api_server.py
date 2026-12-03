@@ -663,7 +663,7 @@ def _supports_openai_cache_breakpoints(backend_url: str, model: str) -> bool:
 def _stream_parts(chunk, openai, want_usage):
     """Extract text, a confirmed finish reason, and optional accounting from one model frame."""
     if openai:
-        choices = chunk["choices"]
+        choices = chunk.get("choices", [] if isinstance(chunk.get("usage"), dict) else None)
         if not isinstance(choices, list):
             raise ValueError("invalid choices")
         choice = choices[0] if choices else {}
@@ -797,16 +797,22 @@ def chat_completions(req: ChatCompletionRequest,
                 if backend_openai:
                     choice = data["choices"][0]
                     content = choice["message"]["content"]
-                    finish = choice.get("finish_reason") or finish
+                    # Some compatible backends omit the field on a single final
+                    # response. An explicit null marks a still-open generation.
+                    finish = choice.get("finish_reason", finish)
                     usage = data.get("usage") or usage
                 else:
+                    if "done" in data and data["done"] is not True:
+                        raise ValueError("后端尚未完成本轮生成")
                     content = data["message"]["content"]
-                    finish = data.get("done_reason") or finish
+                    finish = data.get("done_reason", finish)
                     usage["prompt_tokens"] = data.get("prompt_eval_count", 0)
                     usage["completion_tokens"] = data.get("eval_count", 0)
                     usage["total_tokens"] = usage["completion_tokens"] + usage["prompt_tokens"]
                 if not isinstance(content, str):
                     raise ValueError("后端未返回文本")
+                if not isinstance(finish, str) or not finish:
+                    raise ValueError("后端未返回有效结束原因")
             except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as e:
                 raise HTTPException(status_code=502, detail=f"后端模型响应失败: {e}")
             if branch:

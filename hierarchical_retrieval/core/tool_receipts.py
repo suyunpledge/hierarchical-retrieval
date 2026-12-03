@@ -3,7 +3,7 @@
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -19,7 +19,7 @@ class ReceiptScope(ResourceField):
 
 
 class FocusTarget(ResourceField):
-    revision: int | None = Field(default=None, ge=0, le=2**63 - 1)
+    revision: Optional[int] = Field(default=None, ge=0, le=2**63 - 1)
 
 
 class TaskSelection(BaseModel):
@@ -31,7 +31,7 @@ class ToolReceipt(ReceiptScope):
     revision: int = Field(ge=0, le=2**63 - 1)
     receipt_id: str = Field(min_length=1, max_length=256)
     status: Literal["committed", "not_started", "unknown"]
-    value: str | None = Field(default=None, max_length=8192)
+    value: Optional[str] = Field(default=None, max_length=8192)
 
     @model_validator(mode="after")
     def require_committed_value(self):
