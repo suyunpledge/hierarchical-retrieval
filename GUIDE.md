@@ -370,6 +370,10 @@ register_memory_tools(
 
 只绑定 `library="lab"` 并省略 `libraries`，即可复现隔离读者。每次工具调用独立选库，`topic_search` 在 `ops` 返回的 `message_id` 应交给同一库、同一话题的 `topic_source`。宿主若额外绑定 `run_id`，还能通过只读工具 `task_resume` 查询任务的选定版本与回执。
 
+用户没有点明库或话题时，Keystone Agent 可以调用 `topic_locate(query=用户的事件线索)`。工具在该 Agent 已绑定的库和当前工作区内查找原句。得到 `located` 后，用返回的库、话题和消息编号调用 `topic_source`，按展开的原话核对最新更正。得到 `clarify` 时，请用户补充能区分记录的动作、人物或物件；再次定位时可用 `clue` 传入补充线索。`missing` 表示这些线索尚未找到匹配的原句。
+
+对于“刚才改成什么了”这类需要查证当前值的请求，宿主还可以启用同轮补核。在交付首答前，将本轮真实工具事件传入 `hierarchical_retrieval.keystone_grounding.read_followup(calls, user_query=本轮原问, pending_question=该用户待澄清的原问)`。若返回提示，就在同一轮再让 Agent 核对一次，把新增事件接在原事件之后。最后调用 `finish_memory_read(answer, calls)` 得到要交付和保存的回复。事件包含执行顺序、工具名、实参、成功状态与实际结果。缺少匹配的原文回执时，用户会看到澄清提问。宿主可以用 `needs_user_clue(calls)` 判断是否应为当前 Agent 保存待澄清的原问；收到新问题时，只使用与该轮相关的待澄清项。完整接线可参见[本地 Keystone 实测驱动](bench/keystone_library_driver.py)的 `--verify-reads --recover-user-clues`。
+
 HTTP 的库清单对服务全局生效。需要按用户限制访问时，由宿主或网关绑定允许的库。多个 Agent 共用一套 FAISS 向量索引时连接同一 API 进程。演示中的 SQLite 话题与工具回执支持独立进程打开。[复现共享与隔离](README.md#复现-keystone-切库与共享记忆)
 
 ### `HierarchicalRetrieval` — 主入口

@@ -2,8 +2,11 @@ import json
 
 import pytest
 
-from hierarchical_retrieval.keystone_grounding import finish_memory_read, needs_user_clue, read_followup
-
+from hierarchical_retrieval.keystone_grounding import (
+    finish_memory_read,
+    needs_user_clue,
+    read_followup,
+)
 
 ANSWER = "先检查窗闩。"
 SCOPE = {"library": "south", "topic": "值班"}
@@ -27,12 +30,16 @@ def source(library="south", topic="值班", message_id=4, revision=3):
 
 def search():
     return event(
-        "topic_search", {**SCOPE, "query": "窗闩"},
-        {**SCOPE, "matches": [
-            {"role": "assistant", "message_id": 5, "revision": 3},
-            {"role": "user", "message_id": 4, "revision": 3},
-            {"role": "user", "message_id": 2, "revision": 2},
-        ]},
+        "topic_search",
+        {**SCOPE, "query": "窗闩"},
+        {
+            **SCOPE,
+            "matches": [
+                {"role": "assistant", "message_id": 5, "revision": 3},
+                {"role": "user", "message_id": 4, "revision": 3},
+                {"role": "user", "message_id": 2, "revision": 2},
+            ],
+        },
     )
 
 
@@ -44,9 +51,15 @@ def test_source_must_follow_the_pointer_or_ranked_user_hit(route):
     assert finish_memory_read(ANSWER, list(reversed(chain))) != ANSWER
 
 
-@pytest.mark.parametrize("wrong", [
-    source(library="north"), source(topic="巡查"), source(message_id=2, revision=2), source(revision=2),
-])
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        source(library="north"),
+        source(topic="巡查"),
+        source(message_id=2, revision=2),
+        source(revision=2),
+    ],
+)
 def test_colliding_ids_and_stale_records_cannot_satisfy_located_pointer(wrong):
     chain = [locate(), wrong]
     assert finish_memory_read(ANSWER, chain) != ANSWER
@@ -69,7 +82,7 @@ def test_recover_from_unspoken_clue_using_only_the_two_user_utterances():
     question, reply = "夜班改成什么了？", "我说的是检查窗闩。"
     assert needs_user_clue([failed])
     prompt = read_followup([failed], user_query=reply, pending_question=question)
-    args, _ = json.JSONDecoder().raw_decode(prompt[prompt.index("{"):])
+    args, _ = json.JSONDecoder().raw_decode(prompt[prompt.index("{") :])
     assert args == {"query": question, "clue": reply}
     assert "设备工作区" not in prompt
     assert not needs_user_clue([failed, locate(), source()])
@@ -81,9 +94,16 @@ def test_genuine_user_constraint_must_not_be_removed_to_create_a_hit():
     assert read_followup([failed], user_query="窗闩", pending_question="北楼值班") is None
 
 
-@pytest.mark.parametrize("calls", [
-    [], [locate()], [search()], [source()], [locate(), {**source(), "ok": False}],
-])
+@pytest.mark.parametrize(
+    "calls",
+    [
+        [],
+        [locate()],
+        [search()],
+        [source()],
+        [locate(), {**source(), "ok": False}],
+    ],
+)
 def test_preliminary_reads_and_direct_answers_require_another_tool_call(calls):
     assert read_followup(calls) is not None
     assert finish_memory_read(ANSWER, calls) != ANSWER
