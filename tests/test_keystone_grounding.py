@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from hierarchical_retrieval.keystone_grounding import finish_memory_read, read_followup
+from hierarchical_retrieval.keystone_grounding import finish_memory_read, needs_user_clue, read_followup
 
 
 ANSWER = "先检查窗闩。"
@@ -62,6 +62,23 @@ def test_scoped_search_cannot_verify_a_lower_ranked_old_hit():
     chain = [search(), source(message_id=2, revision=2)]
     assert read_followup(chain) is not None
     assert finish_memory_read(ANSWER, chain) != ANSWER
+
+
+def test_recover_from_unspoken_clue_using_only_the_two_user_utterances():
+    failed = event("topic_locate", {"query": "窗闩", "clue": "设备工作区"}, {"status": "missing"})
+    question, reply = "夜班改成什么了？", "我说的是检查窗闩。"
+    assert needs_user_clue([failed])
+    prompt = read_followup([failed], user_query=reply, pending_question=question)
+    args, _ = json.JSONDecoder().raw_decode(prompt[prompt.index("{"):])
+    assert args == {"query": question, "clue": reply}
+    assert "设备工作区" not in prompt
+    assert not needs_user_clue([failed, locate(), source()])
+
+
+def test_genuine_user_constraint_must_not_be_removed_to_create_a_hit():
+    failed = event("topic_locate", {"query": "窗闩", "clue": "北楼"}, {"status": "missing"})
+    assert read_followup([failed], user_query="北楼的窗闩呢？") is None
+    assert read_followup([failed], user_query="窗闩", pending_question="北楼值班") is None
 
 
 @pytest.mark.parametrize("calls", [

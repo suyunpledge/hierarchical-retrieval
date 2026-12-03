@@ -60,11 +60,36 @@ def _read_state(calls):
     return state, pointer
 
 
-def read_followup(calls):
+def needs_user_clue(calls):
+    """A host may keep this turn's user question if it delivers a clarification."""
+    return _read_state(calls)[0] != "verified"
+
+
+def read_followup(calls, *, user_query=None, pending_question=None):
     """Ask the Agent for one evidence read if its proposed answer lacks a source."""
     state, pointer = _read_state(calls)
-    if state in ("verified", "clarify", "missing"):
+    if state in ("verified", "clarify"):
         return None
+    if state == "missing":
+        lookup = next(
+            (e for e in reversed(calls) if e.get("ok") and e.get("name", e.get("tool")) == "topic_locate"),
+            None,
+        )
+        clue = (lookup.get("args") or {}).get("clue") if lookup else None
+        # A model can mistakenly copy a workspace label into the optional clue.
+        # Retry only with what the user actually said. Keep the pending subject.
+        if not isinstance(user_query, str) or not user_query.strip() or not isinstance(clue, str) or not clue:
+            return None
+        if clue in user_query or (pending_question and clue in pending_question):
+            return None
+        params = (
+            {"query": pending_question, "clue": user_query} if pending_question else {"query": user_query}
+        )
+        args = json.dumps(params, ensure_ascii=False)
+        return (
+            f"上次工具收到的附加线索没有出现在用户的原话里。请用这组用户原话调用 topic_locate：{args}。"
+            "其它参数省略。定位唯一后用 topic_source 打开返回的消息，再回答用户。"
+        )
     if pointer:
         bank, topic, mid, _ = pointer
         args = json.dumps({"library": bank, "topic": topic, "message_id": mid}, ensure_ascii=False)
