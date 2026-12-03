@@ -10,6 +10,30 @@ def turn(store, topic, text, *, workspace="group", **kwargs):
     return store.append_turn(workspace, topic, text, "收到。", expected_revision=before["revision"], **kwargs)
 
 
+def test_terminal_period_alias_backfills_and_covers_older_writers(tmp_path):
+    store = TopicWorkspaceStore(tmp_path)
+    text = "Updated delivery receipt at Jade Wharf. Released build.v1.2..."
+    store.add_note("shared", "handoff", text)
+    # Simulate a previously indexed database whose terms include terminal periods.
+    with sqlite3.connect(store.path) as db:
+        db.execute("DROP VIEW topic_search_terms")
+        db.execute("DROP INDEX topic_period_terms")
+        db.execute("UPDATE topic_terms SET term=term||'.' WHERE term='wharf'")
+        db.execute("UPDATE topic_terms SET term=term||'...' WHERE term='build.v1.2'")
+    reopened = TopicWorkspaceStore(tmp_path)
+    for query in ("Wharf", "Wharf.", "build.v1.2"):
+        hit = reopened.search("shared", "handoff", query)[0]
+        assert hit["message_id"] == 1 and hit["quote"] in text
+        assert reopened.source_message("shared", "handoff", 1)["content"] == text
+    with sqlite3.connect(store.path) as db:
+        db.execute("DELETE FROM topic_terms WHERE term IN ('wharf', 'wharf.')")
+        # A still-running old process can insert both forms in either order.
+        db.execute("INSERT INTO topic_terms SELECT workspace,topic,'wharf.',id FROM topic_quotes WHERE quote LIKE '%Wharf.%'")
+        db.execute("INSERT INTO topic_terms SELECT workspace,topic,'wharf',id FROM topic_quotes WHERE quote LIKE '%Wharf.%'")
+    hit = reopened.search("shared", "handoff", "Wharf")[0]
+    assert hit["message_id"] == 1 and hit["hits"] == 1
+
+
 def test_position_resume_and_incidental_mentions(tmp_path):
     s = TopicWorkspaceStore(tmp_path)
     assert s.snapshot("group", "论文")["revision"] == 0 and not s.list_topics("group")["topics"]

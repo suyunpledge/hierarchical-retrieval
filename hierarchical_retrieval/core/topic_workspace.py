@@ -180,6 +180,12 @@ class TopicWorkspaceStore:
                 CREATE TABLE IF NOT EXISTS topic_terms (
                     workspace TEXT NOT NULL, topic TEXT NOT NULL, term TEXT NOT NULL, quote_id INTEGER NOT NULL,
                     PRIMARY KEY(workspace,topic,term,quote_id)) WITHOUT ROWID;
+                CREATE INDEX IF NOT EXISTS topic_period_terms ON topic_terms(workspace,topic,rtrim(term,'.'),quote_id)
+                    WHERE term GLOB '*.';
+                CREATE VIEW IF NOT EXISTS topic_search_terms AS
+                    SELECT workspace,topic,term,quote_id FROM topic_terms
+                    UNION ALL SELECT workspace,topic,rtrim(term,'.') AS term,quote_id
+                        FROM topic_terms WHERE term GLOB '*.' AND length(rtrim(term,'.')) >= 2;
             """)
             # Older stores held one receipt and one optional demand record per topic.
             # Check inside a write transaction so concurrent openers migrate only once.
@@ -483,7 +489,7 @@ class TopicWorkspaceStore:
         with self._indexed_session(workspace, topic) as db:
             rows = db.execute(
                 f"""WITH matches AS (
-                SELECT quote_id,count(*) AS hits FROM topic_terms WHERE workspace=? AND topic=?
+                SELECT quote_id,count(DISTINCT term) AS hits FROM topic_search_terms WHERE workspace=? AND topic=?
                 AND term IN ({placeholders}) GROUP BY quote_id), ranked AS (
                 SELECT q.message_id,q.quote,m.hits,row_number() OVER(
                     PARTITION BY q.message_id ORDER BY m.hits DESC,q.id ASC) AS choice
@@ -508,7 +514,7 @@ class TopicWorkspaceStore:
         with self._indexed_session(workspace, topic) as db:
             rows = db.execute(
                 f"""WITH words AS (
-                    SELECT DISTINCT q.message_id,t.term FROM topic_terms t
+                    SELECT DISTINCT q.message_id,t.term FROM topic_search_terms t
                     JOIN topic_quotes q ON q.id=t.quote_id
                     JOIN topic_message_refs r ON (r.workspace,r.topic,r.message_id)=(q.workspace,q.topic,q.message_id)
                     WHERE t.workspace=? AND t.topic=? AND t.term IN ({placeholders}) AND r.role='user'
@@ -646,7 +652,7 @@ class TopicWorkspaceStore:
         for topic in candidates:
             self._index_pending(db, workspace, topic)
             rows = db.execute(
-                """SELECT q.quote FROM topic_terms t JOIN topic_quotes q ON q.id=t.quote_id
+                """SELECT q.quote FROM topic_search_terms t JOIN topic_quotes q ON q.id=t.quote_id
                 WHERE t.workspace=? AND t.topic=? AND t.term=? AND instr(lower(q.quote),lower(?))>0""",
                 (workspace, topic, term, anchor),
             )

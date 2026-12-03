@@ -32,6 +32,26 @@ def client(tmp_path, monkeypatch):
 OPS = {"X-HR-Library": "ops", "X-HR-Agent": "alpha"}
 LAB = {"X-HR-Library": "lab", "X-HR-Agent": "alpha"}
 WORKER = {"X-HR-Library": "ops", "X-HR-Agent": "beta"}
+
+
+@pytest.mark.parametrize(("note", "query"), [
+    ("Updated delivery receipt at Jade Wharf.", "Wharf"),
+    ("更新：收货柜台改为青禾码头。", "青禾码头"),
+])
+def test_short_note_from_one_agent_can_be_found_and_opened_by_another(client, note, query):
+    written = client.post("/v1/chat/completions", headers=OPS, json={
+        "messages": [{"role": "user", "content": note}],
+        "topic_workspace": {"workspace_id": "demo", "topic": "handoff", "action": "note"},
+    })
+    written.raise_for_status()
+    path = "/topic-workspaces/demo"
+    params = {"topic": "handoff", "query": query}
+    hits = client.get(path + "/search", headers=WORKER, params=params).json()
+    assert len(hits) == 1 and hits[0]["quote"] in note
+    source = client.get(path + "/source", headers=WORKER,
+                        params={"topic": "handoff", "message_id": hits[0]["message_id"]}).json()
+    assert source["content"] == note
+    assert client.get(path + "/search", headers=LAB, params=params).json() == []
 BASE = "/topic-workspaces/team"
 
 

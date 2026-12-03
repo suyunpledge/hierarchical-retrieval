@@ -774,9 +774,8 @@ class TextProcessor:
     @staticmethod
     def query_terms(query: str) -> set[str]:
         """查询的检索词：ASCII 词（≥2 字符，小写）+ 中文二元组。"""
-        terms = {
-            t.lower() for t in TextProcessor._ASCII_TOKEN.findall(query) if len(t) >= 2
-        }
+        identifiers = (t.rstrip(".").lower() for t in TextProcessor._ASCII_TOKEN.findall(query))
+        terms = {t for t in identifiers if len(t) >= 2}
         stripped = TextProcessor._QUERY_FILLERS.sub(" ", query)
         for run in TextProcessor._CJK_RUN.findall(stripped):
             if len(run) == 1:
