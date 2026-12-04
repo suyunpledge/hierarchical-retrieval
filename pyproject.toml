@@ -41,6 +41,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+codex = [
+    "mcp>=1.12,<2",
+    "filelock>=3.12",
+]
 gpu = ["faiss-gpu>=1.7.4"]
 api = [
     "fastapi>=0.100.0",

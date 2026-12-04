@@ -8,6 +8,25 @@ HR（Hierarchical Retrieval，分级检索）让 Agent 在本地保存两类材�
 
 多个 Agent 也可以接入同一个话题。写入 Agent 在 `ops` 库更正了收货柜台，另一个 Agent 就能切到 `ops` 回查更正原话。只绑定 `lab` 库的 Agent 在同名工作区和话题下查不到这条记录。
 
+## 接入 Codex 或其他本地 MCP 客户端
+
+在项目根目录用 Python 3.10 或更高版本建立长期保留的虚拟环境。下面是在 Windows PowerShell 中接入 Codex 的命令。文档检索默认使用本地 Ollama 的 `bge-m3:latest`，简短决定和更正直接写入 SQLite。
+
+```powershell
+py -3.12 -m venv .venv
+$memoryPython = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $memoryPython -m pip install ".[codex]"
+ollama pull bge-m3
+codex mcp add hierarchical_memory -- $memoryPython -I -m hierarchical_retrieval.codex_mcp
+codex mcp get hierarchical_memory
+```
+
+打开同一项目的新 Codex 会话，说“记住晨间交接在柳岸桥”，再说“更正，晨间交接改到云帆仓”。关闭会话，从同一项目新开一次，问“之前约在柳岸桥的那次，现在去哪里？” 可以从工具调用里核对 `recall` 返回的更正原话和版本。要查旧稿，可以问“当时在柳岸桥的原始安排是什么？” 长资料由 `index_document` 写入，`search_documents` 返回段落和出处。
+
+其他 stdio 客户端将 `command` 设为同一个 Python 的绝对路径，`args` 设为 `["-I", "-m", "hierarchical_retrieval.codex_mcp"]`。默认按服务启动时的工作目录分库。桌面宿主可以追加 `--project` 和固定的绝对路径；需要共享记忆的客户端使用同一路径。已有 OpenAI 兼容的本地嵌入服务可通过 `--embedding-url` 指定地址，用 `HR_EMBED_BACKEND=openai` 选择协议。向量维度默认 1024。
+
+[本机 Codex 跨会话实测与桌面客户端验收](results/20261204-codex-memory/README.md)
+
 ## 准备本地演示环境
 
 需要 Python 3.12、Git 和正在运行的本地 Ollama。在项目根目录运行 `python -m venv .venv`。PowerShell 中用 `.\.venv\Scripts\Activate.ps1` 激活，macOS 或 Linux 用 `source .venv/bin/activate`。然后安装两个演示共用的固定版本 Keystone 并下载模型。

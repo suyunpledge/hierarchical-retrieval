@@ -1,0 +1,326 @@
+{
+  "profiles": 43,
+  "targets": 39,
+  "protocol": "initialize, tools/list, tools/call(recall, deliberately absent record)",
+  "receipts": [
+    {
+      "client": "cursor",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "kiro",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "vscode",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "antigravity",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "kimi-code",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "qoder",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "qoder-cn-ide",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "codebuddy",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "workbuddy",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "workbuddy-ai",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "trae-cn",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "trae-solo",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "trae-solo-cn",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "zcode",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "opencode",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "opencode mcp list: connected"
+    },
+    {
+      "client": "kilo",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "pi",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "devin-cascade",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "openhands",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "codely",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "cline",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "openclaw",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "openclaw mcp probe: tools listed"
+    },
+    {
+      "client": "minimax-code",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "claude-code",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "claude mcp get: connected"
+    },
+    {
+      "client": "github-copilot",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "tianshu",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "deepseek",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "stepclaw-workspace",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "skill_call": "mcporter: recall -> missing"
+    },
+    {
+      "client": "stepclaw-workspace-main-2",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "skill_call": "mcporter: recall -> missing"
+    },
+    {
+      "client": "stepclaw-workspace-main-3",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "skill_call": "mcporter: recall -> missing"
+    },
+    {
+      "client": "stepclaw-workspace-main-4",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "skill_call": "mcporter: recall -> missing"
+    },
+    {
+      "client": "stepclaw-workspace-main-5",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "skill_call": "mcporter: recall -> missing"
+    },
+    {
+      "client": "autoclaw",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "My Skills: enabled",
+      "skill_call": "mcporter: recall -> missing"
+    },
+    {
+      "client": "cherry",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "UI: connected, 4 tools; saved command and arguments read back from SQLite"
+    },
+    {
+      "client": "revon",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "capabilities list: trusted",
+      "skill_call": "mcporter: recall -> missing"
+    },
+    {
+      "client": "claude-desktop",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "vscodium",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "docker-agent",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "docker agent debug toolsets (ollama/qwen3:8b): 4 tools"
+    },
+    {
+      "client": "droid",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "droid mcp list: connected"
+    },
+    {
+      "client": "visual-studio",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing"
+    },
+    {
+      "client": "stepcode",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "step mcp get: registered"
+    },
+    {
+      "client": "hermes",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "hermes mcp test: 4 tools"
+    },
+    {
+      "client": "codex",
+      "identity": "hierarchical_memory",
+      "tools": 4,
+      "call": "recall",
+      "result": "missing",
+      "native_check": "codex exec, model-generated calls"
+    }
+  ]
+}

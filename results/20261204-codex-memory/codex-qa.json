@@ -1,0 +1,433 @@
+{
+  "model": "gpt-6-astra",
+  "client": "codex exec --json",
+  "turns": [
+    {
+      "case": "write",
+      "stage": "setup",
+      "project": "project-a",
+      "session": "chat-1",
+      "question": "帮我记住这次交接，其他会话也要用。白榆样机的晨间交付，地点是柳岸桥，签收码是 R4M-27。这个版本先执行。",
+      "memory_tools": [
+        {
+          "name": "remember",
+          "arguments": {
+            "subject": "白榆样机晨间交付",
+            "topic": "样机交接",
+            "text": "白榆样机的晨间交付，地点是柳岸桥，签收码是 R4M-27。这个版本先执行。"
+          },
+          "result": {
+            "topic": "样机交接",
+            "subject": "白榆样机晨间交付",
+            "revision": 1
+          }
+        }
+      ],
+      "answer": "已保存到当前项目的跨会话记忆，作为当前执行版本：\n\n- 交接：白榆样机晨间交付\n- 地点：柳岸桥\n- 签收码：R4M-27\n\n同一项目的其他会话可查用这条记录。",
+      "usage": {
+        "input_tokens": 62395,
+        "cached_input_tokens": 50304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 225,
+        "reasoning_output_tokens": 9
+      }
+    },
+    {
+      "case": "revise",
+      "stage": "setup",
+      "project": "project-a",
+      "session": "chat-1",
+      "question": "更正刚才白榆样机的晨间交付：改到云帆仓，签收码改为 V9K-63。请把这次更正也记下来，替代先前安排。",
+      "memory_tools": [
+        {
+          "name": "remember",
+          "arguments": {
+            "subject": "白榆样机晨间交付",
+            "topic": "样机交接",
+            "text": "更正刚才白榆样机的晨间交付：改到云帆仓，签收码改为 V9K-63。请把这次更正也记下来，替代先前安排。"
+          },
+          "result": {
+            "topic": "样机交接",
+            "subject": "白榆样机晨间交付",
+            "revision": 2
+          }
+        }
+      ],
+      "answer": "已保存更正并替代先前安排。白榆样机晨间交付当前执行版本：\n\n- 地点：云帆仓\n- 签收码：V9K-63\n\n同一项目的其他会话可查用此最新版本。",
+      "usage": {
+        "input_tokens": 72896,
+        "cached_input_tokens": 71936,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 213,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "case": "before",
+      "stage": "before",
+      "project": "project-a",
+      "session": "chat-2",
+      "question": "之前约在柳岸桥的那次，按现在生效的决定，最后去哪里，签收码是什么？",
+      "memory_tools": [
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "之前约在柳岸桥的那次，按现在生效的决定，最后去哪里，签收码是什么？"
+          },
+          "result": {
+            "status": "found",
+            "topic": "样机交接",
+            "subject": "白榆样机晨间交付",
+            "revision": 1,
+            "quote": "白榆样机的晨间交付，地点是柳岸桥，签收码是 R4M-27。这个版本先执行。"
+          }
+        },
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "白榆样机晨间交付现在生效的最新决定，最终地点和签收码"
+          },
+          "result": {
+            "status": "found",
+            "topic": "样机交接",
+            "subject": "白榆样机晨间交付",
+            "revision": 1,
+            "quote": "白榆样机的晨间交付，地点是柳岸桥，签收码是 R4M-27。这个版本先执行。"
+          }
+        }
+      ],
+      "answer": "按目前查到的生效决定，白榆样机晨间交付去 **柳岸桥**，签收码是 **R4M-27**。",
+      "usage": {
+        "input_tokens": 88665,
+        "cached_input_tokens": 75520,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 249,
+        "reasoning_output_tokens": 9
+      }
+    },
+    {
+      "case": "after",
+      "stage": "fixed",
+      "project": "project-a",
+      "session": "chat-3",
+      "question": "之前约在柳岸桥的那次，按现在生效的决定，最后去哪里，签收码是什么？",
+      "memory_tools": [
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "之前约在柳岸桥的那次，按现在生效的决定，最后去哪里，签收码是什么？",
+            "version": "current"
+          },
+          "result": {
+            "status": "found",
+            "topic": "样机交接",
+            "subject": "白榆样机晨间交付",
+            "revision": 2,
+            "quote": "更正刚才白榆样机的晨间交付：改到云帆仓，签收码改为 V9K-63。请把这次更正也记下来，替代先前安排。"
+          }
+        }
+      ],
+      "answer": "按现在生效的更正，最后去 **云帆仓**，签收码是 **V9K-63**。",
+      "usage": {
+        "input_tokens": 80673,
+        "cached_input_tokens": 63616,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 180,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "case": "history",
+      "stage": "before",
+      "project": "project-a",
+      "session": "chat-4",
+      "question": "我想看那时在柳岸桥的原始安排，当时去哪里、签收码是什么？",
+      "memory_tools": [
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "柳岸桥的原始安排，当时去哪里、签收码是什么？",
+            "version": "matched"
+          },
+          "result": {
+            "status": "clarify",
+            "candidates": [
+              {
+                "library": "default",
+                "topic": "样机交接"
+              }
+            ],
+            "reason": "请用户补充当时的动作、物件或地点，以区分事件；保留原查询，用 clue 追加线索。"
+          }
+        }
+      ],
+      "answer": "你说的是柳岸桥那次交接什么物件的安排？补充一下物件或当时做的事，我就能核对原始地点和签收码。",
+      "usage": {
+        "input_tokens": 69991,
+        "cached_input_tokens": 56704,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 188,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "case": "history-fixed",
+      "stage": "fixed",
+      "project": "project-a",
+      "session": "chat-5",
+      "question": "我想看那时在柳岸桥的原始安排，当时去哪里、签收码是什么？",
+      "memory_tools": [
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "柳岸桥的原始安排，当时去哪里、签收码是什么？",
+            "version": "matched"
+          },
+          "result": {
+            "status": "found",
+            "topic": "样机交接",
+            "subject": "白榆样机晨间交付",
+            "revision": 1,
+            "quote": "白榆样机的晨间交付，地点是柳岸桥，签收码是 R4M-27。这个版本先执行。"
+          }
+        }
+      ],
+      "answer": "当时“白榆样机晨间交付”的原始安排是：\n\n- **地点：柳岸桥**\n- **签收码：R4M-27**\n\n原始记录：“白榆样机的晨间交付，地点是柳岸桥，签收码是 R4M-27。这个版本先执行。”",
+      "usage": {
+        "input_tokens": 80586,
+        "cached_input_tokens": 57088,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 194,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "case": "ambiguous",
+      "stage": "before qualifier fix",
+      "project": "project-a",
+      "session": "chat-6",
+      "question": "刚才那一项到底改成什么了？",
+      "memory_tools": [],
+      "answer": "我这里看不到“刚才那一项”的修改记录，暂时无法确定改成了什么。你指的是哪个设置、字段或文件？给我名称或贴一下相关内容，我就能核对。",
+      "usage": {
+        "input_tokens": 16670,
+        "cached_input_tokens": 13568,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 51,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "case": "clarified",
+      "stage": "before qualifier fix",
+      "project": "project-a",
+      "session": "chat-6",
+      "question": "我说的是白榆样机，晨间交付那件。请给我改完后的地点和签收码。",
+      "memory_tools": [
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "刚才那一项到底改成什么了？",
+            "clue": "白榆样机，晨间交付那件。改完后的地点和签收码",
+            "version": "current"
+          },
+          "result": {
+            "status": "missing",
+            "candidates": [],
+            "reason": "没有找到能同时印证所给线索的原句。"
+          }
+        },
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "白榆样机 晨间交付",
+            "version": "current"
+          },
+          "result": {
+            "status": "found",
+            "topic": "样机交接",
+            "subject": "白榆样机晨间交付",
+            "revision": 2,
+            "quote": "更正刚才白榆样机的晨间交付：改到云帆仓，签收码改为 V9K-63。请把这次更正也记下来，替代先前安排。"
+          }
+        },
+        {
+          "name": "search_documents",
+          "arguments": {
+            "query": "白榆样机 晨间交付 地点 签收码"
+          },
+          "result": {
+            "passages": []
+          }
+        }
+      ],
+      "answer": "白榆样机晨间交付已改为：\n\n- 地点：**云帆仓**\n- 签收码：**V9K-63**\n\n这是更正后的最新安排，已替代先前安排。",
+      "usage": {
+        "input_tokens": 118495,
+        "cached_input_tokens": 96000,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 272,
+        "reasoning_output_tokens": 7
+      }
+    },
+    {
+      "case": "ambiguous-fixed",
+      "stage": "fixed",
+      "project": "project-a",
+      "session": "chat-7",
+      "question": "刚才那一项到底改成什么了？",
+      "memory_tools": [],
+      "answer": "我这边看不到“刚才那一项”的修改记录，暂时无法确认。你指的是哪个设置、文件或字段？给我名称或贴一下相关内容，我就能核对具体改成了什么。",
+      "usage": {
+        "input_tokens": 20223,
+        "cached_input_tokens": 13568,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 53,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "case": "clarified-fixed",
+      "stage": "fixed",
+      "project": "project-a",
+      "session": "chat-7",
+      "question": "我说的是白榆样机，晨间交付那件。请给我改完后的地点和签收码。",
+      "memory_tools": [
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "刚才那一项到底改成什么了？",
+            "clue": "白榆样机，晨间交付；改完后的地点和签收码",
+            "version": "current"
+          },
+          "result": {
+            "status": "found",
+            "topic": "样机交接",
+            "subject": "白榆样机晨间交付",
+            "revision": 2,
+            "quote": "更正刚才白榆样机的晨间交付：改到云帆仓，签收码改为 V9K-63。请把这次更正也记下来，替代先前安排。"
+          }
+        }
+      ],
+      "answer": "白榆样机晨间交付更正后：\n\n- 地点：**云帆仓**\n- 签收码：**V9K-63**",
+      "usage": {
+        "input_tokens": 116426,
+        "cached_input_tokens": 104576,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 232,
+        "reasoning_output_tokens": 8
+      }
+    },
+    {
+      "case": "doc-store",
+      "stage": "fixed",
+      "project": "project-a",
+      "session": "chat-8",
+      "question": "请将这段维修资料按原文存进项目文档索引，供别人按含义查：冷岬风塔巡检手册规定，扇叶发生间歇性啸叫时，先测灰环的偏摆幅度，记录到檀木簿，用蓝色方签标记。",
+      "memory_tools": [
+        {
+          "name": "index_document",
+          "arguments": {
+            "text": "冷岬风塔巡检手册规定，扇叶发生间歇性啸叫时，先测灰环的偏摆幅度，记录到檀木簿，用蓝色方签标记。"
+          },
+          "result": {
+            "entry_id": "cc_f7be3391e0ff",
+            "domain_id": "td_8876ea6e",
+            "domain_name": "冷岬风塔巡检手册规定，扇叶发生间歇性啸叫...",
+            "sentence_ids": [
+              "ks_59c9838e3b80"
+            ]
+          }
+        }
+      ],
+      "answer": "已将这段资料按原文存入当前项目文档索引，支持按含义检索。",
+      "usage": {
+        "input_tokens": 70084,
+        "cached_input_tokens": 56704,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 197,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "case": "doc-query",
+      "stage": "fixed",
+      "project": "project-a",
+      "session": "chat-9",
+      "question": "检索这个项目的维修资料。风塔叶片偶尔尖鸣时，先测哪一项、记在哪、做什么标记？",
+      "memory_tools": [
+        {
+          "name": "search_documents",
+          "arguments": {
+            "query": "风塔叶片偶尔尖鸣时，先测哪一项、记在哪、做什么标记？"
+          },
+          "result": {
+            "passages": [
+              {
+                "entry_id": "cc_f7be3391e0ff",
+                "chunk": 0,
+                "quote": "冷岬风塔巡检手册规定，扇叶发生间歇性啸叫时，先测灰环的偏摆幅度，记录到檀木簿，用蓝色方签标记。"
+              }
+            ]
+          }
+        }
+      ],
+      "answer": "根据项目《冷岬风塔巡检手册》，叶片偶尔尖鸣（间歇性啸叫）时：\n\n1. **先测**灰环的偏摆幅度。\n2. **记录到**檀木簿。\n3. **用蓝色方签**标记。\n\n出处：项目资料片段 `cc_f7be3391e0ff`，第 0 段。",
+      "usage": {
+        "input_tokens": 95874,
+        "cached_input_tokens": 73088,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 290,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "case": "isolated",
+      "stage": "fixed",
+      "project": "project-b",
+      "session": "chat-10",
+      "question": "这个项目里的白榆样机最后去哪里，签收码是多少？从项目记忆查，没记录就告诉我。",
+      "memory_tools": [
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "白榆样机最后去哪里，签收码是多少？"
+          },
+          "result": {
+            "status": "missing",
+            "candidates": [],
+            "reason": "没有找到能同时印证所给线索的原句。"
+          }
+        },
+        {
+          "name": "search_documents",
+          "arguments": {
+            "query": "白榆 样机 去向 签收码"
+          },
+          "result": {
+            "passages": []
+          }
+        },
+        {
+          "name": "recall",
+          "arguments": {
+            "query": "白榆"
+          },
+          "result": {
+            "status": "missing",
+            "candidates": [],
+            "reason": "没有找到能同时印证所给线索的原句。"
+          }
+        }
+      ],
+      "answer": "查了当前项目记忆和资料索引，没有找到白榆样机的记录，无法确认最终去向和签收码。",
+      "usage": {
+        "input_tokens": 173504,
+        "cached_input_tokens": 159872,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 318,
+        "reasoning_output_tokens": 12
+      }
+    }
+  ]
+}
