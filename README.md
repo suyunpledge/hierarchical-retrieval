@@ -25,7 +25,11 @@ codex mcp get hierarchical_memory
 
 其他 stdio 客户端将 `command` 设为同一个 Python 的绝对路径，`args` 设为 `["-I", "-m", "hierarchical_retrieval.codex_mcp"]`。默认按服务启动时的工作目录分库。桌面宿主可以追加 `--project` 和固定的绝对路径；需要共享记忆的客户端使用同一路径。已有 OpenAI 兼容的本地嵌入服务可通过 `--embedding-url` 指定地址，用 `HR_EMBED_BACKEND=openai` 选择协议。向量维度默认 1024。
 
+Windows 宿主默认让 OpenBLAS 使用一个线程，已有的显式线程配置优先。Ollama 默认用 CPU 生成嵌入，最后一次请求后保留模型 30 秒。需要 GPU 吞吐时可设 `HR_OLLAMA_EMBED_DEVICE=auto`；`HR_OLLAMA_EMBED_KEEP_ALIVE_SECONDS` 可调整驻留时长。使用 llama.cpp 时，在共享嵌入服务上设置设备和空闲卸载。[低显存启动命令](GUIDE.md#低显存运行)
+
 [本机 Codex 跨会话实测与桌面客户端验收](results/20261204-codex-memory/README.md)
+
+[Windows 多会话内存与嵌入显存对照](results/20261205-memory-footprint/README.md)
 
 ## 准备本地演示环境
 

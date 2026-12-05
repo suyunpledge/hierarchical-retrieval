@@ -56,11 +56,16 @@ def make_server(root, project, *, embedding_url=None):
                 "revision": source["revision"], "quote": source["content"]}
 
     @contextmanager
-    def documents():
+    def documents(*, existing_only=False):
         # Each Codex session starts its own server. Reopen under the process-shared
         # lock so an older in-memory FAISS snapshot cannot overwrite a newer one.
         with FileLock(str(directory / "documents.lock"), timeout=90):
-            config = HConfig(storage_root=str(directory / "documents"),
+            root = directory / "documents"
+            if existing_only and not root.exists():
+                # A first search in a new project needs neither an index nor a model.
+                yield None
+                return
+            config = HConfig(storage_root=str(root),
                              embedding_base_url=embedding_url or os.getenv("HR_EMBED_URL", HConfig.embedding_base_url),
                              embedding_backend=os.getenv("HR_EMBED_BACKEND", HConfig.embedding_backend),
                              embedding_model=os.getenv("HR_EMBED_MODEL", HConfig.embedding_model),
@@ -76,7 +81,9 @@ def make_server(root, project, *, embedding_url=None):
     @server.tool(annotations=read)
     def search_documents(query: str) -> dict:
         """对项目资料做分级语义检索，返回原文片段和出处。"""
-        with documents() as engine:
+        with documents(existing_only=True) as engine:
+            if engine is None:
+                return {"passages": []}
             result = engine.retrieve(query, top_k_sentences=3, top_k_context=2)
         if "Embedding 服务不可用" in result["summary"]:
             raise RuntimeError("文档嵌入服务不可用，请恢复服务后重试。")

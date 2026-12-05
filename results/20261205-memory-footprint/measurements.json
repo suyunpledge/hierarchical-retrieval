@@ -1,0 +1,161 @@
+{
+  "units": "MiB (2^20 bytes), times in seconds",
+  "windows_old_worker_private_bytes": 5020467200,
+  "installed_multi_session": {
+    "idle_private_mib_by_process": [
+      [
+        0.83,
+        1.24,
+        70.54
+      ],
+      [
+        0.96,
+        1.23,
+        69.76
+      ],
+      [
+        0.82,
+        1.24,
+        70.15
+      ],
+      [
+        0.95,
+        1.23,
+        69.4
+      ]
+    ],
+    "total_idle_mib_including_launchers": 288.35,
+    "after_doc_mib_by_process": [
+      [
+        0.83,
+        1.24,
+        70.54
+      ],
+      [
+        0.96,
+        1.23,
+        70.17
+      ],
+      [
+        0.82,
+        1.24,
+        70.15
+      ],
+      [
+        0.95,
+        1.23,
+        69.4
+      ]
+    ],
+    "total_after_doc_mib": 288.76,
+    "scope_isolation": true,
+    "latest_from_old_clue": true,
+    "no_document_or_note_lookup_wake": true,
+    "doc_retrieved_by_second_session": true,
+    "went_back_to_sleep": true
+  },
+  "llama_cpp": {
+    "backend": "BGE-M3 GGUF",
+    "ctx_size": 1024,
+    "n_parallel": 1,
+    "queries": 3,
+    "passages": 3,
+    "gpu": {
+      "active": {
+        "dedicated_mib": 751.0,
+        "private_mib": 1505.4
+      },
+      "seconds_six": 0.422,
+      "hits": [
+        0,
+        1,
+        2
+      ],
+      "dim": 1024
+    },
+    "cpu": {
+      "active": {
+        "dedicated_mib": 0.0,
+        "private_mib": 453.8
+      },
+      "seconds_six": 0.415,
+      "hits": [
+        0,
+        1,
+        2
+      ],
+      "dim": 1024,
+      "sleep": true,
+      "idle": {
+        "dedicated_mib": 0.0,
+        "private_mib": 154.0
+      },
+      "wake_s": 2.078,
+      "wake_cos": 1.0000000000000002
+    },
+    "paired_vector_cosines": [
+      0.9999905635356847,
+      0.9999935002073858,
+      0.9999902161628419,
+      0.9999997330858879,
+      0.9999997215591075,
+      0.9999998274315641
+    ]
+  },
+  "ollama": {
+    "baseline_vram_bytes": 336257351,
+    "cpu_vram_bytes": 0,
+    "unloaded": true,
+    "idle_observed_s": 30.58,
+    "cosine": 0.999999614586495,
+    "dimensions": 768
+  },
+  "paragraph_parse": {
+    "baseline": {
+      "peak_mib": 80.162,
+      "sha256": "71a176e1353ccf7a5a5d35f2382377d0ce3b6ca726fc04a819e3514e808f423d",
+      "shape": [
+        2048,
+        1024
+      ]
+    },
+    "updated": {
+      "peak_mib": 8.806,
+      "sha256": "71a176e1353ccf7a5a5d35f2382377d0ce3b6ca726fc04a819e3514e808f423d",
+      "shape": [
+        2048,
+        1024
+      ]
+    }
+  },
+  "registered_launcher_probes": {
+    "pass": 43,
+    "max_concurrency": 2
+  },
+  "pytest": {
+    "passed": 411,
+    "warnings": 4
+  },
+  "reopen_persisted_gpu_index": {
+    "gpu": {
+      "written_ids": [
+        "cc_725655fdff0d",
+        "cc_31aab44b6d42",
+        "cc_e4ad5e8aff3a"
+      ],
+      "top1_ids": [
+        "cc_725655fdff0d",
+        "cc_31aab44b6d42",
+        "cc_e4ad5e8aff3a"
+      ]
+    },
+    "cpu": {
+      "written_ids": [],
+      "top1_ids": [
+        "cc_725655fdff0d",
+        "cc_31aab44b6d42",
+        "cc_e4ad5e8aff3a"
+      ]
+    }
+  }
+}

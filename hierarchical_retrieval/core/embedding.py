@@ -241,9 +241,13 @@ class NomicEmbedding:
             return np.zeros(self._dim, dtype=np.float32)
 
     def _embed_ollama(self, text: str) -> list:
+        payload = {"model": self._model, "prompt": text,
+                   "keep_alive": self.config.ollama_embed_keep_alive_seconds}
+        if self.config.ollama_embed_device == "cpu":
+            payload["options"] = {"num_gpu": 0}
         resp = requests.post(
             f"{self._base_url}/api/embeddings",
-            json={"model": self._model, "prompt": text},
+            json=payload,
             timeout=self._timeout,
         )
         resp.raise_for_status()

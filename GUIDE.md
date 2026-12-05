@@ -43,7 +43,7 @@
 你要做的一共三件事（Windows 为例，Linux/macOS 同理）：
 
 ```
-① 起嵌入服务   llama-server -m bge-m3.gguf --embedding --pooling cls --port 8101
+① 起嵌入服务   .\examples\start_cpu_embeddings.ps1 -ModelPath .\bge-m3.gguf
 ② 装 HR 并启动  pip install -e ".[api]" → uvicorn api_server:app --port 8000
 ③ 验证        curl http://127.0.0.1:8000/health → {"status":"ok",...}
 ```
@@ -135,18 +135,23 @@ https://huggingface.co/bbvch-ai/bge-m3-GGUF/resolve/main/bge-m3-q8_0.gguf
 https://hf-mirror.com/bbvch-ai/bge-m3-GGUF/resolve/main/bge-m3-q8_0.gguf
 
 # 方式 B：llama-server 直接拉（首次联网，之后有本地缓存）
-llama-server --hf-repo bbvch-ai/bge-m3-GGUF --hf-file bge-m3-q8_0.gguf --embedding
+llama-server --hf-repo bbvch-ai/bge-m3-GGUF --hf-file bge-m3-q8_0.gguf \
+  --embedding --pooling cls --host 127.0.0.1 --port 8101 --parallel 1 \
+  --device none --gpu-layers 0 --no-op-offload --no-kv-offload --sleep-idle-seconds 30
 ```
 
 > 量化档位说明：嵌入模型对精度敏感度低于对话模型，但为保险起见推荐 `q8_0` 或 F16；实测 q8_0 与原版余弦 > 0.9998。F16 约 2.3GB，q8_0 约 1.2GB，q4 档不推荐（检索质量会明显下降）。
 
-**第 2 步 · 起嵌入服务（一条命令）**
+### 低显存运行
+
+**第 2 步 · 起共享嵌入服务**。下面的配置在 CPU 上运行 BGE-M3，空闲 30 秒后卸载模型。各个 Agent 使用同一个端口。首次请求和休眠后的首次请求需要等待模型加载。
 
 ```bash
 llama-server -m /path/to/bge-m3-q8_0.gguf \
   --embedding --pooling cls \
   --host 127.0.0.1 --port 8101 \
-  -c 8192 -ub 8192 --no-webui
+  -c 8192 -ub 8192 --parallel 1 --device none --gpu-layers 0 \
+  --no-op-offload --no-kv-offload --sleep-idle-seconds 30 --no-webui
 ```
 
 参数逐条解释：
@@ -158,6 +163,8 @@ llama-server -m /path/to/bge-m3-q8_0.gguf \
 | `-c 8192` | 上下文窗口，决定单条文本最大长度（按块切分前） |
 | `-ub 8192` | 物理批大小，设成与 `-c` 一致避免长文本报错 |
 | `--no-webui` | 不起内置网页（省一点资源，不影响 API） |
+
+这些参数用于嵌入服务。已启动的 OpenAI 兼容服务由它自己的启动参数决定设备；HR 向 `/v1/embeddings` 发送标准请求。使用 Ollama 原生后端时，HR 默认在每次嵌入请求中传 `num_gpu=0` 和 30 秒的 `keep_alive`。可设 `HR_OLLAMA_EMBED_DEVICE=auto` 让 Ollama 选设备，用 `HR_OLLAMA_EMBED_KEEP_ALIVE_SECONDS` 调整驻留秒数（0 为立即卸载，-1 为常驻）。修改参数后从新进程发起请求。[llama.cpp 休眠机制](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#sleeping-on-idle)
 
 验证：
 
@@ -208,17 +215,24 @@ set HR_CHAT_BACKEND=http://127.0.0.1:8080
 set HR_CHAT_MODEL=qwen3.5-9b
 ```
 
-> 8GB 显存参考：bge-m3(F16) 独占约 1.6GB，Qwen3.5-9B(Q4) 约 6GB——两者同时常驻会挤满 8GB 卡，建议**嵌入服务常驻 + 对话服务按需起**，或对话模型换小一档（4B 级 Q4 约 3GB，可共存）。
+> 使用上面的 CPU 嵌入配置时，可以将显存留给对话模型。GPU 上的用量随模型、上下文长度和并发槽位变化。
 
 ### 常驻与开机自启（Windows）
 
-把第 2 步命令存成 `start-embed-server.bat`（记得给路径），再建计划任务：
+在 Windows 上，可直接从项目目录启动同一服务：
+
+```powershell
+.\examples\start_cpu_embeddings.ps1 -LlamaServer 'C:\llama.cpp\llama-server.exe' -ModelPath 'D:\models\bridge\bge-m3.gguf'
+```
+
+如需登录时启动，可将下列命令存成 `start-embed-server.bat`，再建计划任务：
 
 ```bat
 :: start-embed-server.bat
 @echo off
 C:\llama.cpp\llama-server.exe -m D:\models\bge-m3.gguf --embedding --pooling cls ^
-  --host 127.0.0.1 --port 8101 -c 8192 -ub 8192 --no-webui
+  --host 127.0.0.1 --port 8101 -c 8192 -ub 8192 --parallel 1 --device none --gpu-layers 0 ^
+  --no-op-offload --no-kv-offload --sleep-idle-seconds 30 --no-webui
 ```
 
 ```powershell
@@ -264,7 +278,7 @@ HR 侧不设 `HR_EMBED_URL` 即默认指向 11434，自动识别为 Ollama 协�
 | 维度 | llama.cpp llama-server | Ollama |
 |------|----------------------|--------|
 | 进程形态 | 单 exe，无守护进程 | 常驻服务 + 模型仓库管理 |
-| 显存占用 | 只加载指定的那一个模型 | 驻留最近使用的模型 |
+| 嵌入显存 | 由服务启动参数决定，可在 CPU 运行并空闲卸载 | HR 默认请求 CPU，模型保留 30 秒 |
 | 模型获取 | GGUF 文件即用（本地文件/直链/hf-repo） | 必须先 pull 进仓库（ blobs 目录） |
 | 嵌入质量 | bge-m3 GGUF q8_0 ≈ 原版（cos>0.9998） | 同源模型，等价 |
 | API | OpenAI 兼容（/v1/embeddings、/v1/chat/completions） | Ollama 协议（/api/embeddings、/api/chat） |
@@ -285,6 +299,8 @@ HR 侧不设 `HR_EMBED_URL` 即默认指向 11434，自动识别为 Ollama 协�
 | `embedding_dim` | `1024` | 嵌入向量维度（bge-m3 输出维度，换模型时需同步改） |
 | `embedding_base_url` | `http://localhost:11434` | 嵌入服务地址（llama.cpp 路线指到 llama-server 端口） |
 | `embedding_request_timeout` | `60` | 请求超时（秒） |
+| `ollama_embed_device` | `cpu` | Ollama 嵌入设备；`auto` 沿用服务端选择。环境变量为 `HR_OLLAMA_EMBED_DEVICE` |
+| `ollama_embed_keep_alive_seconds` | `30` | Ollama 嵌入模型的空闲驻留秒数。环境变量为 `HR_OLLAMA_EMBED_KEEP_ALIVE_SECONDS` |
 
 **存储路径**
 
@@ -648,7 +664,7 @@ A: 支持。faiss 侧装 `faiss-gpu` 替代 `faiss-cpu`；推理侧 llama.cpp �
 
 **Q: 显存不够同时跑嵌入 + 对话模型怎么办？**
 
-A: 嵌入服务常驻（bge-m3 约 1.6GB 显存），对话模型按需起；或对话模型换小一档（4B Q4 约 3GB）；或对话后端指到另一台机器/CPU 推理（`HR_CHAT_BACKEND` 独立配置）。
+A: 在共享嵌入服务上使用[低显存运行](#低显存运行)中的 CPU 配置。对话后端可通过 `HR_CHAT_BACKEND` 单独指定。需要测量显存时，请分别查看嵌入服务和对话服务的进程。
 
 ---
 

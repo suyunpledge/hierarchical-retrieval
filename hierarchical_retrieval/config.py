@@ -2,6 +2,7 @@
 全局配置模块
 """
 
+import os
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -65,8 +66,18 @@ class HConfig:
     # ── 日志 ────────────────────────────────────────────────────
     log_level: str = "INFO"
 
+    # Apply only to Ollama embedding requests; the chat backend has its own lifecycle.
+    ollama_embed_device: str = field(default_factory=lambda: os.getenv("HR_OLLAMA_EMBED_DEVICE", "cpu"))
+    ollama_embed_keep_alive_seconds: int = field(
+        default_factory=lambda: int(os.getenv("HR_OLLAMA_EMBED_KEEP_ALIVE_SECONDS", "30"))
+    )
+
     def __post_init__(self) -> None:
         """Fail fast on values later consumed by FAISS or thread pools."""
+        if self.ollama_embed_device not in ("auto", "cpu"):
+            raise ValueError("ollama_embed_device must be 'auto' or 'cpu'")
+        if type(self.ollama_embed_keep_alive_seconds) is not int or self.ollama_embed_keep_alive_seconds < -1:
+            raise ValueError("ollama_embed_keep_alive_seconds must be an integer >= -1")
         positive_ints = {
             "embedding_dim": self.embedding_dim,
             "topic_max_domains": self.topic_max_domains,

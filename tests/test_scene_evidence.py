@@ -5,6 +5,23 @@ import requests
 from hierarchical_retrieval.core import scene_evidence as scenes
 
 
+def test_paragraph_batches_preserve_normalization_order_and_dimension(monkeypatch):
+    from unittest.mock import Mock
+
+    response = Mock()
+    texts = [str(i) for i in range(14)]
+    def batch(url, json, timeout):
+        data = [{"index": index, "embedding": [int(text) + 1, 1]}
+                for index, text in enumerate(json["input"])]
+        response.json.return_value = {"data": list(reversed(data))}
+        return response
+
+    monkeypatch.setattr(requests, "post", batch)
+    matrix = scenes._vectors(texts, "http://localhost", "model")
+    expected = np.array([[i + 1, 1] for i in range(14)], dtype=np.float32)
+    np.testing.assert_allclose(matrix, expected / np.linalg.norm(expected, axis=1, keepdims=True))
+
+
 def test_free_paraphrase_requires_one_separated_chapter_and_local_embeddings(monkeypatch):
     clue = "那位来客捡了个东西离开了"
     docs = ("山间来客", "海边来客")

@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import threading
@@ -15,6 +16,28 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from hierarchical_retrieval.codex_mcp import make_server
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows OpenBLAS commit regression")
+@pytest.mark.parametrize("override", [None, "2"])
+def test_windows_package_sets_blas_default_before_numpy(override):
+    env = os.environ.copy()
+    env.pop("OPENBLAS_NUM_THREADS", None)
+    if override is not None:
+        env["OPENBLAS_NUM_THREADS"] = override
+    # Observe the environment at the first import, before native initialization.
+    code = """import sys, os
+class Check:
+    def find_spec(self, fullname, *args):
+        if fullname == 'numpy':
+            print(os.environ.get('OPENBLAS_NUM_THREADS'), flush=True)
+            raise SystemExit(0)
+sys.meta_path.insert(0, Check())
+from hierarchical_retrieval import HierarchicalRetrieval
+"""
+    result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True,
+                            cwd=Path(__file__).resolve().parents[1], check=True)
+    assert result.stdout.strip() == (override or "1")
 
 
 def test_old_clue_reads_current_or_historical_note(tmp_path):
@@ -48,6 +71,7 @@ def test_old_clue_reads_current_or_historical_note(tmp_path):
 def test_first_document_call_completes_with_stdio_open(tmp_path):
     class Embeddings(BaseHTTPRequestHandler):
         def do_POST(self):
+            requests_seen.append(self.path)
             self.rfile.read(int(self.headers["Content-Length"]))
             body = json.dumps({"data": [{"embedding": [1] + [0] * 1023}]}).encode()
             self.send_response(200)
@@ -68,6 +92,9 @@ def test_first_document_call_completes_with_stdio_open(tmp_path):
             async with stdio_client(params, errlog=log) as pipes:
                 async with ClientSession(*pipes) as client:
                     await client.initialize()
+                    empty = await client.call_tool("search_documents", {"query": "尚未写入的风塔"})
+                    assert not empty.isError and json.loads(empty.content[0].text) == {"passages": []}
+                    assert not requests_seen and not list(tmp_path.glob("*/documents"))
                     doc = "风塔叶片间歇啸叫时先测灰环的偏摆幅度，记入檀木簿。"
                     wrote = await client.call_tool("index_document", {"text": doc})
                     assert not wrote.isError
@@ -75,6 +102,7 @@ def test_first_document_call_completes_with_stdio_open(tmp_path):
                     assert not result.isError
                     assert doc in result.content[0].text
 
+    requests_seen = []
     with ThreadingHTTPServer(("127.0.0.1", 0), Embeddings) as http:
         threading.Thread(target=http.serve_forever, daemon=True).start()
         try:

@@ -754,6 +754,30 @@ def make_counting_hr(**cfg):
     return HierarchicalRetrieval(embedding=emb, config=config), emb
 
 
+def test_ollama_embedding_resource_settings_only_apply_to_native_requests(monkeypatch):
+    from unittest.mock import Mock
+    import requests
+
+    post = Mock()
+    post.return_value.json.return_value = {"embedding": [1], "data": [{"embedding": [1]}]}
+    monkeypatch.setattr(requests, "post", post)
+    monkeypatch.delenv("HR_OLLAMA_EMBED_DEVICE", raising=False)
+    monkeypatch.delenv("HR_OLLAMA_EMBED_KEEP_ALIVE_SECONDS", raising=False)
+    for backend in ("ollama", "openai"):
+        emb = NomicEmbedding(HConfig(embedding_backend=backend, embedding_dim=1))
+        emb.embed("test", strict=True)
+        payload = post.call_args.kwargs["json"]
+        if backend == "ollama":
+            assert payload["options"] == {"num_gpu": 0} and payload["keep_alive"] == 30
+        else:
+            assert set(payload) == {"model", "input"}
+    monkeypatch.setenv("HR_OLLAMA_EMBED_DEVICE", "auto")
+    monkeypatch.setenv("HR_OLLAMA_EMBED_KEEP_ALIVE_SECONDS", "90")
+    NomicEmbedding(HConfig(embedding_backend="ollama", embedding_dim=1)).embed("test", strict=True)
+    assert "options" not in post.call_args.kwargs["json"]
+    assert post.call_args.kwargs["json"]["keep_alive"] == 90
+
+
 def test_embedding_cache_hits_and_safety():
     """同文本只请求一次；失败不缓存；缓存向量只读；LRU 淘汰；0 = 关闭。"""
     emb = CountingEmbedding(HConfig(embedding_cache_size=2))

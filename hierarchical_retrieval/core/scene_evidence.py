@@ -39,7 +39,7 @@ def paragraphs(document):
 
 
 def _vectors(texts, url, model):
-    vectors = []
+    matrix = None
     for start in range(0, len(texts), 12):
         batch = texts[start:start+12]
         response = requests.post(url + "/v1/embeddings", json={"model": model, "input": list(batch)}, timeout=(2, 20))
@@ -47,12 +47,18 @@ def _vectors(texts, url, model):
         data = sorted(response.json()["data"], key=lambda item: item["index"])
         if [item["index"] for item in data] != list(range(len(batch))):
             raise ValueError("Incomplete paragraph embeddings")
-        vectors.extend(item["embedding"] for item in data)
-    matrix = np.asarray(vectors, dtype=np.float32)
-    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
-    if not np.isfinite(norms).all() or np.any(norms == 0):
-        raise ValueError("Invalid paragraph embedding")
-    return matrix / norms
+        batch_vectors = np.asarray([item["embedding"] for item in data], dtype=np.float32)
+        if batch_vectors.ndim != 2 or not batch_vectors.shape[1]:
+            raise ValueError("Invalid paragraph embedding")
+        if matrix is None:
+            matrix = np.empty((len(texts), batch_vectors.shape[1]), dtype=np.float32)
+        if batch_vectors.shape[1] != matrix.shape[1]:
+            raise ValueError("Inconsistent paragraph embedding dimensions")
+        norms = np.linalg.norm(batch_vectors, axis=1, keepdims=True)
+        if not np.isfinite(norms).all() or np.any(norms == 0):
+            raise ValueError("Invalid paragraph embedding")
+        np.divide(batch_vectors, norms, out=matrix[start:start + len(batch)])
+    return matrix if matrix is not None else np.empty((0, 0), dtype=np.float32)
 
 
 @lru_cache(maxsize=64)
@@ -65,7 +71,11 @@ def _document_vectors(text, url, model):
                 passages.append(" ".join(lines[max(0,i-1):i+2])[:1000])
     if not rows:
         return rows, None
-    matrix = 0.6 * _vectors([line for _, _, line in rows], url, model) + 0.4 * _vectors(passages, url, model)
+    matrix = _vectors([line for _, _, line in rows], url, model)
+    neighbors = _vectors(passages, url, model)
+    matrix *= 0.6
+    neighbors *= 0.4
+    matrix += neighbors
     return rows, matrix
 
 

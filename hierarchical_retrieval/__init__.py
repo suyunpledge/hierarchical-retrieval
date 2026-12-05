@@ -17,6 +17,13 @@ hierarchical_retrieval — 分级检索开发工具包
 __version__ = "0.6.0"
 __author__ = "hierarchical-retrieval"
 
+import os as _os
+
+# The Windows NumPy and FAISS wheels each load OpenBLAS. Its default thread
+# pools can commit several GiB per Agent, even before the first vector query.
+if _os.name == "nt":
+    _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 from .config import HConfig
 from .core.embedding import NomicEmbedding
 from .core.cloud_cache import CloudCache
