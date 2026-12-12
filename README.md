@@ -44,6 +44,8 @@ Windows 宿主默认让 OpenBLAS 使用一个线程，已有的显式线程配�
 
 Keystone 的 `register_memory_tools` 提供只读工具 `topic_recall`。给同一事项的多次更正沿用稳定的 `source`，Agent 就能用旧地点查现行决定，或按要求核对最早版本。两位 Agent 在新话题上交替工作 56 轮，MiMo 输入缓存命中率为 92.19%，36 次查询均答对且有对应原话。压缩频繁时命中率曾降至 78.40%。[自主选工具实测、压力测试和复现步骤](results/keystone-mimo-autonomous/report.md)
 
+频繁压缩的 Keystone 会话可以[按 Agent 启用前缀保留](GUIDE.md#keystone-压缩时保留前缀)。在另一组 56 轮同题对照中，软预算为 4,000 字符时，缓存命中率从 85.73% 升至 88.27%，未缓存输入减少 18.0%，36 次查询最终都答对并核验了原话。2,000 字符下仍有明显波动。[压缩前后逐轮对照与限制](results/keystone-prefix/report.md)
+
 ## 准备本地演示环境
 
 需要 Python 3.12、Git 和正在运行的本地 Ollama。在项目根目录运行 `python -m venv .venv`。PowerShell 中用 `.\.venv\Scripts\Activate.ps1` 激活，macOS 或 Linux 用 `source .venv/bin/activate`。然后安装两个演示共用的固定版本 Keystone 并下载模型。

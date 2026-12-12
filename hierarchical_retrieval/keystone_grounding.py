@@ -25,6 +25,28 @@ def _page_coverage(result, args, covered):
     return (max(covered, end) if start <= covered else covered), length
 
 
+def complete_recall(result, args):
+    """A source can be treated as a whole record only when the receipt proves it."""
+    if not isinstance(result, dict) or not isinstance(args, dict) or result.get("status") != "found":
+        return False
+    mid, rev, scope = (result.get(k) for k in ("message_id", "revision", "topic_revision"))
+    page = _page_coverage(result, args, 0)
+    return (
+        all(isinstance(result.get(k), str) and result[k].strip() for k in ("library", "topic", "source"))
+        and result.get("kind") == "note"
+        and result.get("role") == "user"
+        and type(mid) is int
+        and mid > 0
+        and type(rev) is int
+        and type(scope) is int
+        and 0 < rev <= scope
+        and result.get("version") in ("current", "earliest")
+        and result["version"] == args.get("version", "current")
+        and page is not None
+        and page[0] == page[1] == result.get("chars")
+    )
+
+
 def _read_state(calls):
     refs = set()
     state = "unchecked"
@@ -52,21 +74,15 @@ def _read_state(calls):
             state = status if status in ("located", "clarify", "missing") else "unchecked"
             if status == "retry" and name == "topic_recall":
                 state = "stale"
-            elif status == "found" and name == "topic_recall":
-                mid, rev = result.get("message_id"), result.get("revision")
-                page = _page_coverage(result, args, 0)
-                if (bank and topic and result.get("source") and result.get("kind") == "note"
-                        and result.get("role") == "user" and type(mid) is int and mid > 0
-                        and type(rev) is int and type(scope_revision) is int and 0 < rev <= scope_revision
-                        and result.get("version") in ("current", "earliest")
-                        and result["version"] == args.get("version", "current")
-                        and page and page[0] == page[1] == result.get("chars")):
-                    state = "verified"
-                    pointer = (bank, topic, mid, rev)
-                    refs = {pointer}
+            elif name == "topic_recall" and complete_recall(result, args):
+                state = "verified"
+                pointer = (bank, topic, result["message_id"], result["revision"])
+                refs = {pointer}
             elif state == "located":
-                if name == "topic_recall" and "version" in result and (
-                    result["version"] != args.get("version", "current")
+                if (
+                    name == "topic_recall"
+                    and "version" in result
+                    and (result["version"] != args.get("version", "current"))
                 ):
                     state = "unchecked"
                     continue
@@ -131,8 +147,11 @@ def read_followup(calls, *, user_query=None, pending_question=None):
     if state in ("verified", "clarify"):
         return None
     lookup = next(
-        (e for e in reversed(calls)
-         if e.get("ok") and e.get("name", e.get("tool")) in ("topic_locate", "topic_recall")),
+        (
+            e
+            for e in reversed(calls)
+            if e.get("ok") and e.get("name", e.get("tool")) in ("topic_locate", "topic_recall")
+        ),
         {},
     )
     recall = lookup.get("name", lookup.get("tool")) == "topic_recall"
@@ -143,12 +162,7 @@ def read_followup(calls, *, user_query=None, pending_question=None):
         clue = original.get("clue")
         # A model can mistakenly copy a workspace label into the optional clue.
         # Retry only with what the user actually said. Keep the pending subject.
-        if (
-            not isinstance(user_query, str)
-            or not user_query.strip()
-            or not isinstance(clue, str)
-            or not clue
-        ):
+        if not isinstance(user_query, str) or not user_query.strip() or not isinstance(clue, str) or not clue:
             return None
         if clue in user_query or (pending_question and clue in pending_question):
             return None

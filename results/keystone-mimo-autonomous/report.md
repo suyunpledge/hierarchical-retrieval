@@ -60,6 +60,6 @@ python -m bench.keystone_mimo_memory small.json --tag demo3 --holdout --context-
 python -m bench.keystone_mimo_memory medium.json --tag demo4 --holdout --context-chars 4000 --verify
 ```
 
-复跑基线时，把[测试驱动](../../bench/keystone_mimo_memory.py)复制到 `a7fb61e` 的独立检出目录的 `bench/` 下，在该目录运行第一条测试。模型为 `mimo-v2.6-flash`，温度 0，关闭思考。两个真实 Keystone Agent 在同一 Python 进程内，主目录、历史、话题位置各自独立，共用临时 SQLite 库。只注册 HR 工具，基线 7 个，新版 8 个。用户请求按脚本交替提交，模型自主选择工具、参数和调用次数。每轮根据 Keystone 的实际工具回执和文本评分。两条主线各更正三次，交替变更写入者，查询包含旧地点、首次登记和澄清后的追问。
+复跑基线时，把 `ce9e889` 的 `bench/keystone_mimo_memory.py` 复制到 `a7fb61e` 的独立检出目录的 `bench/` 下，在该目录运行第一条测试。后续驱动加入了旧版本没有的[可选前缀策略](../keystone-prefix/report.md)。模型为 `mimo-v2.6-flash`，温度 0，关闭思考。两个真实 Keystone Agent 在同一 Python 进程内，主目录、历史、话题位置各自独立，共用临时 SQLite 库。只注册 HR 工具，基线 7 个，新版 8 个。用户请求按脚本交替提交，模型自主选择工具、参数和调用次数。每轮根据 Keystone 的实际工具回执和文本评分。两条主线各更正三次，交替变更写入者，查询包含旧地点、首次登记和澄清后的追问。
 
 [逐轮回执摘要](turns.jsonl)每行一轮。`requests` 每个数组依次为输入、缓存、输出 token，以及与本 Agent 上次请求相同的开头消息数和上次消息总数。`tools` 省略 `topic_` 前缀，`first_answer` 标记发生同轮补查。不同批次可能复用通用工具声明，首轮缓存也计入。一次网络中断的 8 轮试跑未计入完整组，KD84 第 48 轮有一次无回执的连接重试。统计仅覆盖返回用量的请求。

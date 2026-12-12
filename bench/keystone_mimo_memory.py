@@ -4,6 +4,7 @@ import argparse
 import io
 import json
 import os
+import statistics
 import tempfile
 import time
 from contextlib import ExitStack, contextmanager
@@ -11,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import requests
+from keystone.compaction import ContextBudget
 from keystone.loop import Agent, LoopLimits
 from keystone.model import HttpTransport, ModelRouter, Provider
 from keystone.policy import Mode, Policy, Sandbox
@@ -18,6 +20,10 @@ from keystone.tools import ToolRegistry
 
 from hierarchical_retrieval.core.hot_prefix import cached_input_tokens
 from hierarchical_retrieval.keystone_grounding import finish_memory_read, read_followup
+from hierarchical_retrieval.keystone_prefix import (
+    align_keystone_identity,
+    enable_memory_prefix,
+)
 from hierarchical_retrieval.keystone_topics import register_memory_tools
 
 MODEL = "mimo-v2.6-flash"
@@ -51,6 +57,20 @@ HOLDOUT = [
         "厂区复核",
         "晚樱样机",
         [("海棠街", "MP-117"), ("东湖堤", "NR-209"), ("兰亭阁", "TW-823"), ("金砂桥", "GS-940")],
+    ),
+]
+
+
+VALIDATION = [
+    (
+        "城西点验",
+        "苍松样机",
+        [("月泉湾", "WP-953"), ("玉泉里", "UV-328"), ("南华楼", "BJ-294"), ("秋雨亭", "TF-819")],
+    ),
+    (
+        "城东点验",
+        "石竹样机",
+        [("云石滩", "AP-513"), ("青竹岭", "KY-076"), ("雪峰桥", "ZM-671"), ("东江港", "VX-406")],
     ),
 ]
 
@@ -121,10 +141,18 @@ class Trace:
         self.requests = []
         self.events = []
         self.previous = []
+        self.previous_tools = None
+        self.compactions = []
+        self.meter = ContextBudget()
         self.client = requests.Session()
         self.transport_errors = []
 
     def observe(self, event):
+        if event.get("type") == "compaction":
+            # Keep only counts. The host audit also contains local archive paths.
+            self.compactions.append(
+                {key: event[key] for key in ("before", "after", "target_chars", "committed") if key in event}
+            )
         if event.get("type") == "compaction" and event.get("committed"):
             self.events.append("compaction_committed")
         elif event.get("type") in ("compaction", "cache_prefix_reused", "prefix_context_changed"):
@@ -182,22 +210,35 @@ class Trace:
                 "messages": len(messages),
                 "common": shared,
                 "previous": len(self.previous),
+                "chars": self.meter.size(messages),
+                "common_chars": self.meter.size(messages[:shared]),
+                "tools_changed": self.previous_tools is not None
+                and self.previous_tools != payload.get("tools"),
+                "compactions": list(self.compactions),
                 "tools": len(payload.get("tools", [])),
                 "finish": result["choices"][0]["finish_reason"],
             }
         )
         self.transport_errors.clear()
+        self.compactions.clear()
         self.previous = messages
+        self.previous_tools = payload.get("tools")
         yield io.BytesIO(data)
 
 
 class SharedAgent(Agent):
+    shared_rules = False
+
+    def system_prompt(self):
+        original = super().system_prompt()
+        return align_keystone_identity(original, self.name) if self.shared_rules else original
+
     def run_envelope(self):
         return INSTRUCTION
 
 
 class Session:
-    def __init__(self, root, name, tag, api_key, context_chars):
+    def __init__(self, root, name, tag, api_key, context_chars, *, shared_rules=False, link_revisions=False):
         home = root / name
         work = home / "work"
         work.mkdir(parents=True)
@@ -223,7 +264,15 @@ class Session:
                 return super().register(replace(spec, handler=execute), **kwargs)
 
         registry = Registry()
-        register_memory_tools(registry, root / "memory", "handover", library="ops", agent_id=name)
+        register_memory_tools(
+            registry,
+            root / "memory",
+            "handover",
+            library="ops",
+            agent_id=name,
+            compact_receipts=shared_rules,
+            link_revisions=link_revisions,
+        )
         provider = Provider(
             "mimo",
             ENDPOINT,
@@ -252,6 +301,7 @@ class Session:
             router=router,
             observer=trace.observe,
         )
+        self.agent.shared_rules = shared_rules
 
     def run(self, prompt, verify=False):
         os.environ["KEYSTONE_HOME"] = str(self.home)
@@ -270,9 +320,9 @@ class Session:
             "requests": self.trace.requests,
             "events": self.trace.events,
         }
-        # A concrete reply with no tool receipt could be a stale value from history.
+        # An ungrounded reply can be stale even when it ignores the output format.
         # The host has no reference answer and never chooses a tool for the Agent.
-        if verify and not row["calls"] and "|" in report.text:
+        if verify and not row["calls"] and report.text.strip() not in ("", "请澄清", "已存"):
             retry = self.run(read_followup([]) + "\n用户原问：" + prompt)
             row["first_answer"] = row["answer"]
             row["first_request_count"] = len(row["requests"])
@@ -322,53 +372,137 @@ def grade(row, subjects, subject, version):
     }
 
 
-def main(api_key):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--tag", required=True)
-    parser.add_argument("--context-chars", type=int, default=48000, help="Keystone soft context budget")
-    parser.add_argument(
-        "--verify", action="store_true", help="Ask once about an ungrounded field pair in the same turn"
+def _save_turn(path, rows, row):
+    rows.append(row)
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False, encoding="utf8") as pending:
+        json.dump(rows, pending, ensure_ascii=False, indent=2)
+    Path(pending.name).replace(path)
+    prompt_tokens = sum(r["input"] for r in row["requests"])
+    hits = sum(r["cached"] for r in row["requests"])
+    print(
+        path.name,
+        row["i"],
+        row["actor"],
+        row["kind"],
+        row["correct"],
+        len(row["requests"]),
+        hits,
+        prompt_tokens,
+        flush=True,
     )
-    parser.add_argument("--turns", type=int, default=56, choices=range(1, 57))
-    parser.add_argument(
-        "--holdout", action="store_true", help="Use fresh subjects, topics and confirmation codes"
-    )
-    args = parser.parse_args()
-    if args.context_chars < 1:
-        parser.error("context-chars must be positive")
-    subjects = HOLDOUT if args.holdout else SUBJECTS
-    if args.output.exists():
-        raise FileExistsError(args.output)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    rows = []
+    if len(rows) % 14 == 0:
+        summarize(rows[-14:])
+
+
+def _run(args, subjects, api_key):
+    paths = [args.output]
+    if args.paired_baseline:
+        paths.append(args.paired_baseline)
+    if len({path.resolve() for path in paths}) != len(paths):
+        raise ValueError("Use separate outputs for candidate and baseline")
+    for path in paths:
+        if path.exists():
+            raise FileExistsError(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="keystone-mimo-") as tmp, ExitStack() as cleanup:
         if "KEYSTONE_HOME" in os.environ:
             cleanup.callback(os.environ.__setitem__, "KEYSTONE_HOME", os.environ["KEYSTONE_HOME"])
         else:
             cleanup.callback(os.environ.pop, "KEYSTONE_HOME", None)
-        sessions = {
-            name: Session(Path(tmp), name, args.tag, api_key, args.context_chars) for name in ("A", "B")
-        }
-        for session in sessions.values():
-            cleanup.callback(session.trace.client.close)
+        runs = []
+        for index, output in enumerate(paths):
+            root = Path(tmp) / str(index)
+            tag = args.tag + ("XY"[index] if len(paths) == 2 else "")
+            sessions = {}
+            for actor in "AB":
+                session = Session(
+                    root,
+                    actor,
+                    tag,
+                    api_key,
+                    args.context_chars,
+                    shared_rules=index == 0 and args.shared_rules,
+                    link_revisions=index == 0 and args.link_revisions,
+                )
+                cleanup.callback(session.trace.client.close)
+                if index == 0 and args.keep_prefix:
+                    enable_memory_prefix(session.agent)
+                sessions[actor] = session
+            runs.append((output, sessions, []))
         for i, (kind, subject, version, prompt) in enumerate(scenario(subjects)):
             if i >= args.turns:
                 break
             actor = "AB"[i % 2]
-            row = dict(i=i + 1, actor=actor, kind=kind, **sessions[actor].run(prompt, args.verify))
-            row.update(grade(row, subjects, subject, version))
-            rows.append(row)
-            pending = args.output.with_name(args.output.name + ".tmp")
-            pending.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf8")
-            pending.replace(args.output)
-            prompt_tokens = sum(r["input"] for r in row["requests"])
-            hits = sum(r["cached"] for r in row["requests"])
-            print(i + 1, actor, kind, row["correct"], len(row["requests"]), hits, prompt_tokens, flush=True)
-            if (i + 1) % 14 == 0:
-                summarize(rows[-14:])
-    summarize(rows)
-    stability(rows)
+            # Balance first/second service order for each actor independently.
+            ordered = runs if (i + i // 2) % 2 == 0 else reversed(runs)
+            for output, sessions, rows in ordered:
+                row = dict(i=i + 1, actor=actor, kind=kind, **sessions[actor].run(prompt, args.verify))
+                row.update(grade(row, subjects, subject, version))
+                _save_turn(output, rows, row)
+    for output, _, rows in runs:
+        print(output.name)
+        summarize(rows)
+        stability(rows)
+        compression(rows)
+
+
+def main(api_key=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--tag", required=True)
+    parser.add_argument(
+        "--paired-baseline",
+        type=Path,
+        help="Run a second, unmodified control in isolation. Roughly doubles paid API calls.",
+    )
+    parser.add_argument("--context-chars", type=int, default=48000, help="Keystone soft context budget")
+    parser.add_argument(
+        "--keep-prefix", action="store_true", help="Compact archived HR history in the middle"
+    )
+    parser.add_argument(
+        "--shared-rules", action="store_true", help="Put common rules before the name and minify tool JSON"
+    )
+    parser.add_argument(
+        "--link-revisions", action="store_true", help="Explain a same-source revision jump in the receipt"
+    )
+    parser.add_argument(
+        "--verify", action="store_true", help="Ask once about an ungrounded answer in the same turn"
+    )
+    parser.add_argument("--turns", type=int, default=56, choices=range(1, 57))
+    dataset = parser.add_mutually_exclusive_group()
+    dataset.add_argument(
+        "--holdout", action="store_true", help="Use fresh subjects, topics and confirmation codes"
+    )
+    dataset.add_argument("--validation", action="store_true", help="Use the prefix validation subjects")
+    args = parser.parse_args()
+    if args.context_chars < 1:
+        parser.error("context-chars must be positive")
+    if api_key is None:
+        api_key = os.environ.pop("MIMO_API_KEY", None)
+    if not api_key:
+        parser.error("Set MIMO_API_KEY before the run")
+    subjects = VALIDATION if args.validation else HOLDOUT if args.holdout else SUBJECTS
+    _run(args, subjects, api_key)
+
+
+def compression(rows):
+    """Use the first actual model response following each committed replacement."""
+    calls = [q for row in rows for q in row["requests"]]
+    first = [q for q in calls if any(c["committed"] for c in q.get("compactions", []))]
+    if not first:
+        return
+    tokens = sum(q["input"] for q in first)
+    hits = sum(q["cached"] for q in first)
+    zeros = sum(
+        q["previous"] > 0 and q["previous"] == q["common"] and not q["tools_changed"] and not q["cached"]
+        for q in calls
+    )
+    print(
+        f"After compaction: {len(first)} requests, cache {hits/tokens:.2%}, "
+        f"median shared prefix {statistics.median(q['common'] for q in first)} messages / "
+        f"{statistics.median(q['common_chars'] for q in first)} chars. "
+        f"Zero cached despite full message reuse across run: {zeros}"
+    )
 
 
 def stability(rows):
@@ -401,4 +535,4 @@ def summarize(rows):
 
 
 if __name__ == "__main__":
-    main(os.environ.pop("MIMO_API_KEY"))
+    main()

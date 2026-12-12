@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+from functools import partial
 from pathlib import Path
 
 from .libraries import library_root
@@ -22,7 +23,7 @@ def register_topic_tools(registry, store, workspace_id):
 
 
 def register_memory_tools(registry, storage_root, workspace_id, *, library=None, agent_id=None,
-                          libraries=(), run_id=None):
+                          libraries=(), run_id=None, compact_receipts=False, link_revisions=False):
     """Expose only the host-selected libraries; keep the agent's cursor independent in each."""
     from .core.topic_workspace import TopicWorkspaceStore
 
@@ -36,10 +37,11 @@ def register_memory_tools(registry, storage_root, workspace_id, *, library=None,
         name: TopicWorkspaceStore(library_root(storage_root, name), agent_id=agent_id)
         for name in names
     }
-    _register_tools(registry, stores, workspace_id, default, run_id=run_id)
+    _register_tools(registry, stores, workspace_id, default, run_id=run_id,
+                    compact_receipts=compact_receipts, link_revisions=link_revisions)
 
 
-def _recall_note(stores, workspace_id, query, version="current", clue=None):
+def _recall_note(link_revisions, stores, workspace_id, query, version="current", clue=None):
     """Resolve an old clue to one named note and read the requested revision."""
     from .core.library_routing import locate_topics
 
@@ -60,11 +62,17 @@ def _recall_note(stores, workspace_id, query, version="current", clue=None):
         return {**found, "reason": "仅匹配到原始线索，缺少关联版本的来源名。"}
     if len(item["content"]) > 1800:
         return {**found, "message_id": item["message_id"], "revision": item["revision"], "version": version}
-    return {"status": "found", "version": version, "library": library, "topic": topic,
-            **item, "chars": len(item["content"])}
+    receipt = {"status": "found", "version": version, "library": library, "topic": topic}
+    if link_revisions and found["revision"] != item["revision"]:
+        # The matched pointer and the selected edit share a named source.
+        # Explain this jump without repeating any superseded value or query text.
+        selected = "现行" if version == "current" else "最早"
+        receipt["via"] = f"线索命中同一来源的修订{found['revision']}，以下为{selected}原话。"
+    return {**receipt, **item, "chars": len(item["content"])}
 
 
-def _register_tools(registry, stores, workspace_id, default, run_id=None):
+def _register_tools(registry, stores, workspace_id, default, run_id=None, compact_receipts=False,
+                    link_revisions=False):
     from keystone.policy import ToolEffect
     from keystone.tools import ToolResult, ToolSpec
 
@@ -145,7 +153,8 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
                         result = {**result, "library": name}
             except (ValueError, KeyError, TypeError) as exc:
                 return ToolResult(False, error=str(exc))
-            return ToolResult(True, json.dumps(result, ensure_ascii=False))
+            separators = (",", ":") if compact_receipts else None
+            return ToolResult(True, json.dumps(result, ensure_ascii=False, separators=separators))
 
         return invoke
 
@@ -163,7 +172,7 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
                 "topic_recall",
                 "查询决定或更正首选。跨话题按来源读指定版本。found 已含完整原话，直接回答。"
                 "仅 located 需用 topic_source 展开。clarify 时询问用户。",
-                wrap(_recall_note, all_libraries=True),
+                wrap(partial(_recall_note, link_revisions), all_libraries=True),
                 read_only=True,
                 schema={
                     "type": "object",

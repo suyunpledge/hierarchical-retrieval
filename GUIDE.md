@@ -400,6 +400,35 @@ register_memory_tools(
 
 HTTP 的库清单对服务全局生效。需要按用户限制访问时，由宿主或网关绑定允许的库。多个 Agent 共用一套 FAISS 向量索引时连接同一 API 进程。演示中的 SQLite 话题与工具回执支持独立进程打开。[复现共享与隔离](README.md#复现-keystone-切库与共享记忆)
 
+### Keystone 压缩时保留前缀
+
+在以具名笔记为主的长会话中，可以在第一次 `run` 前为单个 Agent 启用。以下示例沿用上面的注册表、数据目录和工作区。每个 Agent 单独创建注册表、主目录和历史，在共享的工作区使用各自的 `agent_id`。
+
+```python
+from keystone.loop import Agent
+from hierarchical_retrieval.keystone_prefix import align_keystone_identity, enable_memory_prefix
+from hierarchical_retrieval.keystone_topics import register_memory_tools
+
+class MemoryAgent(Agent):
+    def system_prompt(self):
+        return align_keystone_identity(super().system_prompt(), self.name)
+
+register_memory_tools(
+    registry, storage_root, "parcel-audit", library="ops", agent_id="reader",
+    compact_receipts=True, link_revisions=True,
+)
+agent = MemoryAgent(home=home, workspace=work, registry=registry, router=router,
+                    policy=policy, name="reader")
+enable_memory_prefix(agent)
+```
+
+- `enable_memory_prefix` 使用 Keystone 原有的压缩触发条件、目标字数和归档事务。它从实际消息的开头保留连续的具名写入，把可回查的历史问答连同工具回执整组移出，保留本轮问题和工具结果。选工具前优先保留上一轮对话，读回原话后按库、话题和来源排除冲突版本。
+- `align_keystone_identity` 和 `compact_receipts=True` 可单独使用。前者只在识别出 Keystone 默认身份句时，将其移至同一系统消息末尾。后者精简工具 JSON 的分隔空白，原话字符串与字段不变。
+- 如果用户常用旧地点或旧值追问最新决定，可给 `register_memory_tools` 传入 `link_revisions=True`。当 `topic_recall` 从线索命中的修订跳到同一来源的现行或最早修订时，完整回执会通过 `via` 说明修订关系。此选项不附加旧版正文。
+- 新策略只在原生 OpenAI 格式的完整工具往返中识别具名 `topic_note` 和 `topic_recall`。普通发言、其他工具、分页结果、失败记录和宿主固定的内容占用的空间放不下时，交回 Keystone 原有压缩器。已有自定义压缩器不会被替换。遇到跨库权限变化，应由宿主隔离历史，不能依靠前缀复用做访问控制。
+
+压缩后的旧消息只能用来定位。交付前仍应核对当轮回执。以短笔记交接为主时，可从 `LoopLimits(context_chars=4000)` 试起。通用编程工具的回执可能大得多，需要按宿主工作负载评估预算。[同预算对照和复现方法](results/keystone-prefix/report.md)
+
 ### 写入重试、重启与备份
 
 同一次更正重试时，请复用原来的 `request_id` 和正文。即使另一位 Agent 已写入下一版，首次写入取得的修订号和原话仍可按该请求读回。需要当前决定时应重新检索话题。若定位与读原话之间发生更正，Keystone 应重新定位，再打开新修订。

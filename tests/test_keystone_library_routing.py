@@ -10,11 +10,12 @@ from hierarchical_retrieval.keystone_topics import register_memory_tools
 def connect(tmp_path):
     pytest.importorskip("keystone.tools")
 
-    def session(agent, *libraries, workspace="shared"):
+    def session(agent, *libraries, workspace="shared", link_revisions=False):
         specs = {}
         registry = SimpleNamespace(register=lambda spec, **_: specs.update({spec.name: spec}))
         register_memory_tools(
-            registry, tmp_path, workspace, library=libraries[0], libraries=libraries[1:], agent_id=agent
+            registry, tmp_path, workspace, library=libraries[0], libraries=libraries[1:],
+            agent_id=agent, link_revisions=link_revisions,
         )
         return specs
 
@@ -144,6 +145,49 @@ def test_single_library_wrong_topic_does_not_offer_a_different_item(connect):
     assert wrong["matches"] == [] and wrong["next_tool"] == "topic_locate"
     assert "柳岸桥" not in str(wrong)
     assert call(reader, "topic_locate", query="青瓷样机")["topic"] == "晚班"
+
+
+def test_compact_receipts_keep_all_fields_and_literal_user_whitespace(tmp_path):
+    pytest.importorskip("keystone.tools")
+    raw = []
+    for compact in (False, True):
+        specs = {}
+        registry = SimpleNamespace(register=lambda spec, table=specs, **_: table.update({spec.name: spec}))
+        register_memory_tools(
+            registry, tmp_path / str(compact), "shared", library="ops", compact_receipts=compact
+        )
+        write = specs["topic_note"].handler(
+            {"topic": "夜班", "text": "夜班交接  A, B: 7\n  签收。", "source": "夜班"}, None
+        )
+        read = specs["topic_recall"].handler({"query": "夜班交接"}, None)
+        assert write.ok and read.ok
+        raw.append((write.content, read.content))
+    for before, after in zip(*raw):
+        assert json.loads(before) == json.loads(after)
+        assert len(after) < len(before)
+    assert json.loads(raw[1][1])["content"] == "夜班交接  A, B: 7\n  签收。"
+
+
+def test_only_explain_redirected_complete_reads_without_repeating_an_obsolete_code(connect):
+    old = connect("writer", "ops")
+    reader = connect("reader", "ops", link_revisions=True)
+    for item, text in [
+        ("苍松", "苍松在月泉湾，签收码 WP-953。"),
+        ("石竹", "石竹在云石滩，签收码 AP-513。"),
+        ("苍松", "苍松改到秋雨亭，签收码 TF-819。"),
+    ]:
+        call(old, "topic_note", topic="交接", source=item, text=text)
+    current = call(reader, "topic_recall", query="月泉湾 交接 地点 签收码")
+    assert "修订1" in current["via"] and "现行" in current["via"]
+    assert "WP-953" not in str(current) and "TF-819" in current["content"]
+    del current["via"]
+    assert current == call(old, "topic_recall", query="月泉湾 交接 地点 签收码")
+    assert current == call(reader, "topic_recall", query="秋雨亭")
+    earliest = call(reader, "topic_recall", query="秋雨亭", version="earliest")
+    assert "修订3" in earliest["via"] and "最早" in earliest["via"]
+    assert "TF-819" not in str(earliest) and "WP-953" in earliest["content"]
+    tied = call(reader, "topic_recall", query="签收码")
+    assert tied["status"] == "clarify" and "via" not in tied
 
 
 def test_named_recall_follows_the_same_subject_across_writers_and_topic_noise(connect):
