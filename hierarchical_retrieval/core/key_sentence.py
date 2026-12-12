@@ -39,6 +39,8 @@ class KeySentenceLibrary:
         self,
         embedding: NomicEmbedding,
         config: Optional[HConfig] = None,
+        *,
+        vector_store_factory=VectorStore,
     ):
         self.config = config or HConfig()
         self.embedding = embedding
@@ -49,7 +51,7 @@ class KeySentenceLibrary:
             root_dir=f"{base_dir}/{self.config.key_sentence_dir}",
             use_json=True,
         )
-        self._vector_store = VectorStore(
+        self._vector_store = vector_store_factory(
             root_dir=f"{base_dir}/{self.config.vector_index_dir}/key_sentences",
             dimension=self.config.embedding_dim,
         )

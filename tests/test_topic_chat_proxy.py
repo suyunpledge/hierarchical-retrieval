@@ -486,3 +486,11 @@ def test_provisional_opening_requires_a_provider_write_or_possible_reuse():
     assert purchase({"cached_tokens": 0, "cache_write_tokens": 966}) == (1, _AWAITING_REUSE)
     assert purchase({"cached_tokens": 800, "cache_write_tokens": 0}) == (1, _AWAITING_REUSE)
     assert purchase({"cached_tokens": 0, "cache_write_tokens": 0}, target=2) == (2, _AWAITING_REUSE)
+
+    def reuse(usage):
+        return _prefix_state(1, _AWAITING_REUSE, 1, False, usage, 1700, 50, 550)
+
+    for reads in (0, 800):
+        flat = {"prompt_tokens": 990, "prompt_cache_hit_tokens": reads}
+        nested = {"prompt_tokens": 990, "prompt_tokens_details": {"cached_tokens": reads}}
+        assert reuse(flat) == reuse(nested) == ((1, 0) if reads else (0, _KEEP_COMPACT))

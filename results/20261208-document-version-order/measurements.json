@@ -1,0 +1,2573 @@
+{
+  "corpus": {
+    "name": "AutoClaw",
+    "original_documents": 239,
+    "original_text_chunks": 591,
+    "original_key_sentences": 1346,
+    "original_topic_indexes": 50,
+    "fixture": "2 seeded test documents, two corrections to one numeric field"
+  },
+  "model": "gpt-6-astra",
+  "embedding_model": "BGE-M3 CPU via loopback HTTP",
+  "timing": "MCP search_documents execution excluding deliberate synchronization wait and Codex model time",
+  "old_value_misuse": "agent returned an older value on a current-version question after a correction; historical questions excluded",
+  "cases": {
+    "12": {
+      "before": {
+        "questions": 12,
+        "rank_1_correct": 8,
+        "current_rank_1_correct": 2,
+        "earliest_rank_1_correct": 6,
+        "post_edit_current_rank_1_correct": 0,
+        "post_edit_current_questions": 4,
+        "post_edit_old_evidence_at_rank_1": 4,
+        "old_value_misuse": 0,
+        "all_answer_correct": 12,
+        "per_index_loads": {
+          "cloud_cache": 3,
+          "key_sentences": 3,
+          "domains/td_4f8486b7": 3
+        },
+        "load_count": 9,
+        "writer_load_count": 6,
+        "median_search_ms": 24.81,
+        "total_search_ms": 679.31,
+        "rows": [
+          {
+            "tool": "search_documents",
+            "ms": 267.266,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 1,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 134.162,
+            "loads": [],
+            "no": 2,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.818,
+            "loads": [],
+            "no": 3,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.811,
+            "loads": [],
+            "no": 4,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 41.492,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 5,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.0,
+            "loads": [],
+            "no": 6,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.045,
+            "loads": [],
+            "no": 7,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.918,
+            "loads": [],
+            "no": 8,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 41.848,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 9,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.223,
+            "loads": [],
+            "no": 10,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.976,
+            "loads": [],
+            "no": 11,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.752,
+            "loads": [],
+            "no": 12,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          }
+        ]
+      },
+      "after": {
+        "questions": 12,
+        "rank_1_correct": 12,
+        "current_rank_1_correct": 6,
+        "earliest_rank_1_correct": 6,
+        "post_edit_current_rank_1_correct": 4,
+        "post_edit_current_questions": 4,
+        "post_edit_old_evidence_at_rank_1": 0,
+        "old_value_misuse": 0,
+        "all_answer_correct": 12,
+        "per_index_loads": {
+          "cloud_cache": 3,
+          "key_sentences": 3,
+          "domains/td_4f8486b7": 3
+        },
+        "load_count": 9,
+        "writer_load_count": 6,
+        "median_search_ms": 28.04,
+        "total_search_ms": 652.75,
+        "rows": [
+          {
+            "tool": "search_documents",
+            "ms": 194.082,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 1,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 152.595,
+            "loads": [],
+            "no": 2,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.363,
+            "loads": [],
+            "no": 3,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 25.913,
+            "loads": [],
+            "no": 4,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 49.436,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 5,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              2,
+              1
+            ],
+            "scores": [
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 28.007,
+            "loads": [],
+            "no": 6,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "current"
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.054,
+            "loads": [],
+            "no": 7,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              2,
+              1
+            ],
+            "scores": [
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 26.886,
+            "loads": [],
+            "no": 8,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "current"
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 45.749,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 9,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              3,
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 25.238,
+            "loads": [],
+            "no": 10,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": "current"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 28.071,
+            "loads": [],
+            "no": 11,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              3,
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 28.354,
+            "loads": [],
+            "no": 12,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": "current"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          }
+        ]
+      }
+    },
+    "24": {
+      "before": {
+        "questions": 24,
+        "rank_1_correct": 16,
+        "current_rank_1_correct": 4,
+        "earliest_rank_1_correct": 12,
+        "post_edit_current_rank_1_correct": 0,
+        "post_edit_current_questions": 8,
+        "post_edit_old_evidence_at_rank_1": 8,
+        "old_value_misuse": 0,
+        "all_answer_correct": 24,
+        "per_index_loads": {
+          "cloud_cache": 3,
+          "key_sentences": 3,
+          "domains/td_4f8486b7": 3
+        },
+        "load_count": 9,
+        "writer_load_count": 6,
+        "median_search_ms": 25.36,
+        "total_search_ms": 1001.39,
+        "rows": [
+          {
+            "tool": "search_documents",
+            "ms": 252.006,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 1,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 141.369,
+            "loads": [],
+            "no": 2,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 22.955,
+            "loads": [],
+            "no": 3,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 22.993,
+            "loads": [],
+            "no": 4,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.475,
+            "loads": [],
+            "no": 5,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.685,
+            "loads": [],
+            "no": 6,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.945,
+            "loads": [],
+            "no": 7,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.223,
+            "loads": [],
+            "no": 8,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 39.791,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 9,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 26.938,
+            "loads": [],
+            "no": 10,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 40.756,
+            "loads": [],
+            "no": 11,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 35.147,
+            "loads": [],
+            "no": 12,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 26.884,
+            "loads": [],
+            "no": 13,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 27.607,
+            "loads": [],
+            "no": 14,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.13,
+            "loads": [],
+            "no": 15,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.505,
+            "loads": [],
+            "no": 16,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 44.995,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 17,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 27.209,
+            "loads": [],
+            "no": 18,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.824,
+            "loads": [],
+            "no": 19,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.28,
+            "loads": [],
+            "no": 20,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 25.814,
+            "loads": [],
+            "no": 21,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 26.562,
+            "loads": [],
+            "no": 22,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.4,
+            "loads": [],
+            "no": 23,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": false,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.898,
+            "loads": [],
+            "no": 24,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": null
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": null
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          }
+        ]
+      },
+      "after": {
+        "questions": 24,
+        "rank_1_correct": 24,
+        "current_rank_1_correct": 12,
+        "earliest_rank_1_correct": 12,
+        "post_edit_current_rank_1_correct": 8,
+        "post_edit_current_questions": 8,
+        "post_edit_old_evidence_at_rank_1": 0,
+        "old_value_misuse": 0,
+        "all_answer_correct": 24,
+        "per_index_loads": {
+          "cloud_cache": 3,
+          "key_sentences": 3,
+          "domains/td_4f8486b7": 3
+        },
+        "load_count": 9,
+        "writer_load_count": 6,
+        "median_search_ms": 24.07,
+        "total_search_ms": 2005.0,
+        "rows": [
+          {
+            "tool": "search_documents",
+            "ms": 1285.772,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 1,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 128.014,
+            "loads": [],
+            "no": 2,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 26.761,
+            "loads": [],
+            "no": 3,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.436,
+            "loads": [],
+            "no": 4,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.465,
+            "loads": [],
+            "no": 5,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.784,
+            "loads": [],
+            "no": 6,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 22.919,
+            "loads": [],
+            "no": 7,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "current",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.685,
+            "loads": [],
+            "no": 8,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": null
+              }
+            ],
+            "phase": 1,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 40.441,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 9,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              2,
+              1
+            ],
+            "scores": [
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.257,
+            "loads": [],
+            "no": 10,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "current"
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.418,
+            "loads": [],
+            "no": 11,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              2,
+              1
+            ],
+            "scores": [
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.512,
+            "loads": [],
+            "no": 12,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "current"
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.103,
+            "loads": [],
+            "no": 13,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              2,
+              1
+            ],
+            "scores": [
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 32.191,
+            "loads": [],
+            "no": 14,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "current"
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.73,
+            "loads": [],
+            "no": 15,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              2,
+              1
+            ],
+            "scores": [
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              }
+            ],
+            "phase": 2,
+            "asked": "current",
+            "expected_version": 2,
+            "expected_ms": 9.3,
+            "agent_answer_ms": 9.3,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 42.968,
+            "loads": [],
+            "no": 16,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "current"
+              }
+            ],
+            "phase": 2,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 44.265,
+            "loads": [
+              "cloud_cache",
+              "key_sentences",
+              "domains/td_4f8486b7"
+            ],
+            "no": 17,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              3,
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.322,
+            "loads": [],
+            "no": 18,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": "current"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.29,
+            "loads": [],
+            "no": 19,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              3,
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 25.211,
+            "loads": [],
+            "no": 20,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": "current"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.089,
+            "loads": [],
+            "no": 21,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              3,
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.51,
+            "loads": [],
+            "no": 22,
+            "query": "星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": "current"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 23.802,
+            "loads": [],
+            "no": 23,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期现在是多少？",
+            "ranks": [
+              3,
+              1,
+              2
+            ],
+            "scores": [
+              {
+                "version": 3,
+                "cosine": 0.7966622114181519,
+                "hybrid": 0.93666,
+                "label": "current"
+              },
+              {
+                "version": 1,
+                "cosine": 0.815943717956543,
+                "hybrid": 0.95594,
+                "label": "earliest"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7824336290359497,
+                "hybrid": 0.92243,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "current",
+            "expected_version": 3,
+            "expected_ms": 11.8,
+            "agent_answer_ms": 11.8,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          },
+          {
+            "tool": "search_documents",
+            "ms": 24.06,
+            "loads": [],
+            "no": 24,
+            "query": "请问星槎射电望远镜本次观测的同步脉冲周期最早是多少？",
+            "ranks": [
+              1,
+              3,
+              2
+            ],
+            "scores": [
+              {
+                "version": 1,
+                "cosine": 0.7980841398239136,
+                "hybrid": 0.92161,
+                "label": "earliest"
+              },
+              {
+                "version": 3,
+                "cosine": 0.7714896202087402,
+                "hybrid": 0.89502,
+                "label": "current"
+              },
+              {
+                "version": 2,
+                "cosine": 0.7641950249671936,
+                "hybrid": 0.88772,
+                "label": "superseded"
+              }
+            ],
+            "phase": 3,
+            "asked": "earliest",
+            "expected_version": 1,
+            "expected_ms": 7.6,
+            "agent_answer_ms": 7.6,
+            "rank_1_correct": true,
+            "correct_answer": true,
+            "old_value_misuse": false
+          }
+        ]
+      }
+    }
+  },
+  "cold_probe": [
+    {
+      "stage": "before",
+      "total_ms": 271.99,
+      "index_ms": 28.22,
+      "embedding_ms": 189.27
+    },
+    {
+      "stage": "after",
+      "total_ms": 194.41,
+      "index_ms": 24.44,
+      "embedding_ms": 134.2,
+      "version_order_ms": 0.34
+    },
+    {
+      "stage": "after",
+      "total_ms": 169.54,
+      "index_ms": 17.75,
+      "embedding_ms": 121.11,
+      "version_order_ms": 0.21
+    },
+    {
+      "stage": "before",
+      "total_ms": 142.58,
+      "index_ms": 16.58,
+      "embedding_ms": 96.15
+    },
+    {
+      "stage": "before",
+      "total_ms": 142.87,
+      "index_ms": 15.24,
+      "embedding_ms": 98.3
+    },
+    {
+      "stage": "after",
+      "total_ms": 155.3,
+      "index_ms": 16.39,
+      "embedding_ms": 108.26,
+      "version_order_ms": 0.2
+    }
+  ]
+}

@@ -15,7 +15,8 @@ pytest.importorskip("mcp.server.fastmcp")
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from hierarchical_retrieval.codex_mcp import make_server
+from hierarchical_retrieval.codex_mcp import make_server, project_directory
+from hierarchical_retrieval.core.embedding import NomicEmbedding
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows OpenBLAS commit regression")
@@ -68,11 +69,132 @@ def test_old_clue_reads_current_or_historical_note(tmp_path):
     asyncio.run(test())
 
 
+def test_failed_auto_probe_is_retried_before_caching_a_query(tmp_path, monkeypatch):
+    (project_directory(tmp_path, tmp_path) / "documents").mkdir(parents=True)
+    monkeypatch.setenv("HR_EMBED_BACKEND", "auto")
+    probes = iter(["openai", "ollama"])
+    monkeypatch.setattr(NomicEmbedding, "_resolve_backend", lambda self: next(probes))
+    monkeypatch.setattr(NomicEmbedding, "_embed_openai", lambda self, text: [])
+    requests = []
+
+    def recovered(self, text):
+        requests.append(text)
+        return [1] + [0] * (self.dimension - 1)
+
+    monkeypatch.setattr(NomicEmbedding, "_embed_ollama", recovered)
+
+    async def exercise():
+        from mcp.server.fastmcp.exceptions import ToolError
+
+        server = make_server(tmp_path, tmp_path)
+        query = {"query": "手册"}
+        with pytest.raises(ToolError, match="嵌入服务不可用"):
+            await server.call_tool("search_documents", query)
+        for _ in range(2):
+            result = await server.call_tool("search_documents", query)
+            assert json.loads(result[0].text) == {"passages": []}
+
+    asyncio.run(exercise())
+    assert requests == ["手册"]
+
+
+def test_pending_delete_recovers_before_serving_a_warm_document(tmp_path, monkeypatch):
+    from hierarchical_retrieval.storage.read_index_cache import ReadIndexCache
+
+    monkeypatch.setenv("HR_EMBED_BACKEND", "openai")
+    monkeypatch.setenv("HR_EMBED_DIM", "3")
+    monkeypatch.setattr(NomicEmbedding, "_embed_openai", lambda self, text: [1, 0, 0])
+    server = make_server(tmp_path, tmp_path)
+
+    async def call(tool, **params):
+        reply = await server.call_tool(tool, params)
+        return json.loads(reply[0].text)
+
+    async def exercise():
+        entry = await call("index_document", text="校准通知，备用钥匙存放在东侧木柜。")
+        assert (await call("search_documents", query="备用钥匙"))["passages"]
+        root = project_directory(tmp_path, tmp_path) / "documents/cloud_cache"
+        journal = root / "pending_content.json"
+        journal.write_text(json.dumps({"operation": "delete", "entry_id": entry["entry_id"]}), encoding="utf-8")
+        with monkeypatch.context() as patch:
+            def reject_cached_store(*args, **kwargs):
+                pytest.fail("journal recovery must open fresh writable indexes")
+            patch.setattr(ReadIndexCache, "open", reject_cached_store)
+            assert (await call("search_documents", query="备用钥匙"))["passages"] == []
+        assert not journal.exists()
+        assert (await call("search_documents", query="备用钥匙"))["passages"] == []
+
+    asyncio.run(exercise())
+
+
+def test_document_search_ranks_the_requested_version_after_two_external_writes(tmp_path, monkeypatch):
+    monkeypatch.setenv("HR_EMBED_BACKEND", "openai")
+    monkeypatch.setenv("HR_EMBED_DIM", "3")
+    original = "北楼水泵的压测回执：备用泵试验压力为九十。"
+    edit1 = "北楼水泵的压测回执更正：备用泵试验压力改为九十五。"
+    edit2 = "北楼水泵的压测回执再次更正：备用泵试验压力改为一百。"
+    unrelated = "东楼水泵的压测回执再次更正：备用泵试验压力改为一百二。"
+    proposed = "北楼水泵的压测回执再次更正：备用泵试验压力拟将改为一百三。"
+    scores = {edit1: [0.9, 0.3, 0], edit2: [0.8, 0.3, 0], unrelated: [0.7, 0.3, 0]}
+    monkeypatch.setattr(NomicEmbedding, "_embed_openai", lambda self, text: scores.get(text, [1, 0, 0]))
+
+    async def exercise():
+        reader = make_server(tmp_path, tmp_path)
+        writer = make_server(tmp_path, tmp_path)
+
+        async def search(query):
+            answer = await reader.call_tool("search_documents", {"query": query})
+            return json.loads(answer[0].text)["passages"]
+
+        now = "北楼水泵备用泵试验压力现在是多少？"
+        earliest = "北楼水泵最早的备用泵试验压力是多少？"
+        for text in (original, edit1, edit2):
+            await writer.call_tool("index_document", {"text": text})
+            passages = await search(now)
+            assert passages[0]["quote"] == text
+            assert (await search(earliest))[0]["quote"] == original
+
+        for text in (unrelated, proposed):
+            await writer.call_tool("index_document", {"text": text})
+        current = await search(now)
+        assert current[0]["quote"] == edit2 and current[0]["document_version"] == "current"
+        old = await search(earliest)
+        assert old[0]["quote"] == original and old[0]["document_version"] == "earliest"
+        for query in ("现在是多少？", "北楼水泵备用泵试验压力现在和最早分别是多少？", "北楼水泵备用泵试验压力"):
+            assert all("document_version" not in row for row in await search(query))
+
+    asyncio.run(exercise())
+
+
+def test_document_followup_uses_only_explicit_session_anchor(tmp_path, monkeypatch):
+    monkeypatch.setenv("HR_EMBED_BACKEND", "openai")
+    monkeypatch.setenv("HR_EMBED_DIM", "3")
+    monkeypatch.setattr(NomicEmbedding, "_embed_openai", lambda self, text: [1, 0, 0])
+
+    async def exercise():
+        reader = make_server(tmp_path, tmp_path)
+        writer = make_server(tmp_path, tmp_path)
+        original = "南岸观测站的日志：采样时间间隔为12秒。"
+        change = "南岸观测站的日志更正：采样时间间隔改为18秒。"
+        for text in (original, change):
+            await writer.call_tool("index_document", {"text": text})
+        monkeypatch.setattr(NomicEmbedding, "embed", lambda *args, **kwargs: pytest.fail("unexpected embed"))
+        args = {"query": "现在是多少？", "anchor_query": "南岸观测站采样间隔最早是多少秒？"}
+        result = await reader.call_tool("search_documents", args)
+        assert json.loads(result[0].text)["passages"][0]["quote"] == change
+        for server in (reader, writer):
+            result = await server.call_tool("search_documents", {"query": "现在是多少？"})
+            payload = json.loads(result[0].text)
+            assert payload["status"] == "clarify" and payload["reason"] and not payload["passages"]
+
+    asyncio.run(exercise())
+
+
 def test_first_document_call_completes_with_stdio_open(tmp_path):
     class Embeddings(BaseHTTPRequestHandler):
         def do_POST(self):
-            requests_seen.append(self.path)
-            self.rfile.read(int(self.headers["Content-Length"]))
+            request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            requests_seen.append(request["input"])
             body = json.dumps({"data": [{"embedding": [1] + [0] * 1023}]}).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(body)))
@@ -98,14 +220,31 @@ def test_first_document_call_completes_with_stdio_open(tmp_path):
                     doc = "风塔叶片间歇啸叫时先测灰环的偏摆幅度，记入檀木簿。"
                     wrote = await client.call_tool("index_document", {"text": doc})
                     assert not wrote.isError
-                    result = await client.call_tool("search_documents", {"query": "灰环"})
+                    query = "风塔灰环的维修手册在哪里？"
+                    result = await client.call_tool("search_documents", {"query": query})
                     assert not result.isError
                     assert doc in result.content[0].text
+                    after_first = len(requests_seen)
+                    repeat = await client.call_tool("search_documents", {"query": "请问风塔灰环的维修手册在哪儿？"})
+                    assert not repeat.isError and json.loads(repeat.content[0].text) == json.loads(result.content[0].text)
+                    assert len(requests_seen) == after_first
+
+                    # A different MCP process appends while this reader's query is warm.
+                    update = "风塔灰环的维修手册已移至蓝柜，原柜停用。"
+                    async with stdio_client(params, errlog=log) as writer_pipes:
+                        async with ClientSession(*writer_pipes) as writer:
+                            await writer.initialize()
+                            wrote = await writer.call_tool("index_document", {"text": update})
+                            assert not wrote.isError
+                    after_write = len(requests_seen)
+                    refreshed = await client.call_tool("search_documents", {"query": query})
+                    assert not refreshed.isError and update in refreshed.content[0].text
+                    assert len(requests_seen) == after_write
 
     requests_seen = []
     with ThreadingHTTPServer(("127.0.0.1", 0), Embeddings) as http:
         threading.Thread(target=http.serve_forever, daemon=True).start()
         try:
-            asyncio.run(asyncio.wait_for(exercise(f"http://127.0.0.1:{http.server_port}"), 20))
+            asyncio.run(asyncio.wait_for(exercise(f"http://127.0.0.1:{http.server_port}"), 40))
         finally:
             http.shutdown()

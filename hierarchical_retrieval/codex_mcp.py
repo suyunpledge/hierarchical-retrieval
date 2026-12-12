@@ -12,9 +12,12 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .config import HConfig
+from .core.embedding import NomicEmbedding
+from .core.document_versions import DocumentMemory
 from .core.library_routing import locate_topics
 from .core.retrieval import HierarchicalRetrieval
 from .core.topic_workspace import TopicWorkspaceStore
+from .storage.read_index_cache import ReadIndexCache
 
 
 def project_directory(root, project):
@@ -55,10 +58,15 @@ def make_server(root, project, *, embedding_url=None):
         return {"status": "found", "topic": found["topic"], "subject": source["source"],
                 "revision": source["revision"], "quote": source["content"]}
 
+    query_embedding = None
+    index_cache = ReadIndexCache()
+    document_memory = DocumentMemory()
+
     @contextmanager
     def documents(*, existing_only=False):
-        # Each Codex session starts its own server. Reopen under the process-shared
-        # lock so an older in-memory FAISS snapshot cannot overwrite a newer one.
+        nonlocal query_embedding
+        # Writers and journal recovery always start from disk. A reader can
+        # reuse individual vector stores only while holding this same lock.
         with FileLock(str(directory / "documents.lock"), timeout=90):
             root = directory / "documents"
             if existing_only and not root.exists():
@@ -69,26 +77,55 @@ def make_server(root, project, *, embedding_url=None):
                              embedding_base_url=embedding_url or os.getenv("HR_EMBED_URL", HConfig.embedding_base_url),
                              embedding_backend=os.getenv("HR_EMBED_BACKEND", HConfig.embedding_backend),
                              embedding_model=os.getenv("HR_EMBED_MODEL", HConfig.embedding_model),
-                             embedding_dim=int(os.getenv("HR_EMBED_DIM", HConfig.embedding_dim)))
-            yield HierarchicalRetrieval(config=config)
+                             embedding_dim=int(os.getenv("HR_EMBED_DIM", HConfig.embedding_dim)),
+                             retrieval_cache_size=0)
+            embedding = None
+            if existing_only:
+                # Query vectors survive corpus changes and have a separate budget.
+                config.embedding_cache_size = min(config.embedding_cache_size, 128)
+                if query_embedding is None or query_embedding.config != config:
+                    query_embedding = NomicEmbedding(config)
+                embedding = query_embedding
+            if existing_only and not (root / config.cloud_cache_dir / "pending_content.json").exists():
+                yield HierarchicalRetrieval(config=config, embedding=embedding, vector_store_factory=index_cache.open)
+            else:
+                index_cache.clear()
+                yield HierarchicalRetrieval(config=config, embedding=embedding)
 
     @server.tool(annotations=write)
     def index_document(text: str) -> dict:
         """将用户指定的资料原文存入当前项目的全文、关键句与话题索引。"""
         with documents() as engine:
+            engine.cloud_cache.document_memory = document_memory
             return engine.ingest(text)
 
     @server.tool(annotations=read)
-    def search_documents(query: str) -> dict:
-        """对项目资料做分级语义检索，返回原文片段和出处。"""
+    def search_documents(query: str, anchor_query: str = "") -> dict:
+        """检索原文和出处。省略事项时可用 anchor_query 提供本会话已确认的完整版本问题。收到 status=clarify 时先向用户追问，勿沿用旧值。"""
+        nonlocal query_embedding
         with documents(existing_only=True) as engine:
             if engine is None:
                 return {"passages": []}
+            engine.cloud_cache.document_memory = document_memory
+            evidence = engine.cloud_cache.version_evidence(query, anchor_query)
+            if evidence:
+                if evidence.version == "clarify":
+                    return {"status": "clarify", "reason": evidence.quote, "passages": []}
+                return {"passages": [{"entry_id": evidence.entry_id, "chunk": 0,
+                                      "quote": evidence.quote, "document_version": evidence.version}]}
             result = engine.retrieve(query, top_k_sentences=3, top_k_context=2)
-        if "Embedding 服务不可用" in result["summary"]:
-            raise RuntimeError("文档嵌入服务不可用，请恢复服务后重试。")
-        return {"passages": [{"entry_id": item["entry_id"], "chunk": item["chunk_index"],
-                              "quote": item["chunk_text"]} for item in result["full_contexts"]]}
+            if "Embedding 服务不可用" in result["summary"]:
+                if engine.config.embedding_backend == "auto":
+                    # The initial probe may have fallen back while the server was down.
+                    query_embedding = None
+                raise RuntimeError("文档嵌入服务不可用，请恢复服务后重试。")
+        passages = []
+        for item in result["full_contexts"]:
+            passage = {"entry_id": item["entry_id"], "chunk": item["chunk_index"], "quote": item["chunk_text"]}
+            if "document_version" in item:
+                passage["document_version"] = item["document_version"]
+            passages.append(passage)
+        return {"passages": passages}
 
     return server
 

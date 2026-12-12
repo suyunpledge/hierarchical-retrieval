@@ -1,0 +1,920 @@
+{
+  "corpus": {
+    "library": "lib-autoclaw",
+    "original_documents": 239,
+    "original_chunks": 591,
+    "original_key_sentences": 1346,
+    "original_indexed_domains": 50,
+    "fixture": "Two verification documents and one current note seeded in an isolated copy; reader and writer use the same project lock. Writer appends a correction and revises its note midway."
+  },
+  "memory_units": "MiB; private and peak_pagefile are Windows private commit, rss and peak_wset denote working set; each process sampled separately",
+  "timing": "Inside the MCP tool, before embedded lookup through fresh passage assembly, excluding remote model/network planning and intentional coordination wait",
+  "limits": "One run per arm and length. Measurements cover this local corpus. Only synthetic verification documents sent back to Codex.",
+  "idle_probe": {
+    "private_mib": [
+      83.78125,
+      74.87109375
+    ],
+    "rss_mib": [
+      102.046875,
+      93.18359375
+    ],
+    "reloads_on_next_read": 3
+  },
+  "legacy_read": {
+    "rows": 692,
+    "files_size": 3068852,
+    "reuse": [
+      true,
+      true,
+      true
+    ],
+    "times_ms": [
+      61.7,
+      2.48,
+      2.06
+    ]
+  },
+  "runs": {
+    "controlled": {
+      "12": {
+        "before": {
+          "queries": 12,
+          "per_layer_loads": {
+            "cloud_cache": 12,
+            "key_sentences": 12,
+            "domains/td_4f8486b7": 6,
+            "domains/td_aaf2b263": 6
+          },
+          "reader_loads": 36,
+          "writer_loads": 3,
+          "writer_midpoint_domain": "td_4f8486b7",
+          "search_total_ms": 680.5,
+          "median_search_ms": 40.34,
+          "first_ms": 160.785,
+          "first_after_write_ms": 40.05,
+          "reader_ready_mib": {
+            "private": 68.52,
+            "rss": 85.66,
+            "peak_wset": 85.66,
+            "peak_pagefile": 68.52
+          },
+          "reader_end_mib": {
+            "private": 76.18,
+            "rss": 94.27,
+            "peak_wset": 109.31,
+            "peak_pagefile": 90.41
+          },
+          "writer_ready_mib": {
+            "private": 67.98,
+            "rss": 85.28,
+            "peak_wset": 85.28,
+            "peak_pagefile": 67.98
+          },
+          "writer_after_write_mib": {
+            "private": 74.52,
+            "rss": 92.43,
+            "peak_wset": 109.3,
+            "peak_pagefile": 95.53
+          },
+          "post_write_new_quote_ranks": [
+            2,
+            2,
+            2
+          ],
+          "latest_note_correct": 3,
+          "per_query_loads": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "per_query_ms": [
+            160.785,
+            118.849,
+            38.041,
+            40.367,
+            38.942,
+            40.316,
+            40.05,
+            39.456,
+            42.662,
+            40.543,
+            40.743,
+            39.741
+          ],
+          "per_query_latest_rank": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null
+          ]
+        },
+        "after": {
+          "queries": 12,
+          "per_layer_loads": {
+            "cloud_cache": 2,
+            "key_sentences": 2,
+            "domains/td_4f8486b7": 2,
+            "domains/td_aaf2b263": 1
+          },
+          "reader_loads": 7,
+          "writer_loads": 3,
+          "writer_midpoint_domain": "td_4f8486b7",
+          "search_total_ms": 498.12,
+          "median_search_ms": 23.47,
+          "first_ms": 138.76,
+          "first_after_write_ms": 40.005,
+          "reader_ready_mib": {
+            "private": 69.93,
+            "rss": 87.06,
+            "peak_wset": 87.06,
+            "peak_pagefile": 69.93
+          },
+          "reader_end_mib": {
+            "private": 84.18,
+            "rss": 101.97,
+            "peak_wset": 109.77,
+            "peak_pagefile": 91.77
+          },
+          "writer_ready_mib": {
+            "private": 68.29,
+            "rss": 85.52,
+            "peak_wset": 85.52,
+            "peak_pagefile": 68.29
+          },
+          "writer_after_write_mib": {
+            "private": 76.36,
+            "rss": 94.08,
+            "peak_wset": 110.09,
+            "peak_pagefile": 96.25
+          },
+          "post_write_new_quote_ranks": [
+            2,
+            2,
+            2
+          ],
+          "latest_note_correct": 3,
+          "per_query_loads": [
+            3,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_query_ms": [
+            138.76,
+            110.649,
+            23.498,
+            23.438,
+            23.97,
+            23.319,
+            40.005,
+            23.233,
+            24.274,
+            22.743,
+            21.85,
+            22.381
+          ],
+          "per_query_latest_rank": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null
+          ]
+        },
+        "all_ordered_passage_digests_equal": true
+      },
+      "24": {
+        "before": {
+          "queries": 24,
+          "per_layer_loads": {
+            "cloud_cache": 24,
+            "key_sentences": 24,
+            "domains/td_4f8486b7": 12,
+            "domains/td_aaf2b263": 12
+          },
+          "reader_loads": 72,
+          "writer_loads": 3,
+          "writer_midpoint_domain": "td_4f8486b7",
+          "search_total_ms": 1166.89,
+          "median_search_ms": 39.53,
+          "first_ms": 148.203,
+          "first_after_write_ms": 40.433,
+          "reader_ready_mib": {
+            "private": 68.53,
+            "rss": 85.67,
+            "peak_wset": 85.67,
+            "peak_pagefile": 68.53
+          },
+          "reader_end_mib": {
+            "private": 76.15,
+            "rss": 94.27,
+            "peak_wset": 109.57,
+            "peak_pagefile": 91.59
+          },
+          "writer_ready_mib": {
+            "private": 68.62,
+            "rss": 85.67,
+            "peak_wset": 85.67,
+            "peak_pagefile": 68.62
+          },
+          "writer_after_write_mib": {
+            "private": 75.6,
+            "rss": 92.94,
+            "peak_wset": 109.71,
+            "peak_pagefile": 96.1
+          },
+          "post_write_new_quote_ranks": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "latest_note_correct": 6,
+          "per_query_loads": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "per_query_ms": [
+            148.203,
+            124.202,
+            37.061,
+            40.188,
+            39.394,
+            39.445,
+            39.037,
+            38.529,
+            42.007,
+            39.899,
+            37.658,
+            38.19,
+            40.433,
+            39.209,
+            39.816,
+            38.723,
+            38.097,
+            37.978,
+            39.192,
+            63.822,
+            39.622,
+            42.186,
+            43.378,
+            40.625
+          ],
+          "per_query_latest_rank": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null
+          ]
+        },
+        "after": {
+          "queries": 24,
+          "per_layer_loads": {
+            "cloud_cache": 2,
+            "key_sentences": 2,
+            "domains/td_4f8486b7": 2,
+            "domains/td_aaf2b263": 1
+          },
+          "reader_loads": 7,
+          "writer_loads": 3,
+          "writer_midpoint_domain": "td_4f8486b7",
+          "search_total_ms": 794.7,
+          "median_search_ms": 23.35,
+          "first_ms": 153.546,
+          "first_after_write_ms": 43.041,
+          "reader_ready_mib": {
+            "private": 68.37,
+            "rss": 85.64,
+            "peak_wset": 85.64,
+            "peak_pagefile": 68.37
+          },
+          "reader_end_mib": {
+            "private": 83.78,
+            "rss": 102.05,
+            "peak_wset": 109.5,
+            "peak_pagefile": 91.36
+          },
+          "writer_ready_mib": {
+            "private": 68.31,
+            "rss": 85.58,
+            "peak_wset": 85.58,
+            "peak_pagefile": 68.31
+          },
+          "writer_after_write_mib": {
+            "private": 75.12,
+            "rss": 93.27,
+            "peak_wset": 110.45,
+            "peak_pagefile": 96.61
+          },
+          "post_write_new_quote_ranks": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "latest_note_correct": 6,
+          "per_query_loads": [
+            3,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_query_ms": [
+            153.546,
+            111.415,
+            24.118,
+            22.621,
+            23.37,
+            24.027,
+            24.941,
+            24.277,
+            23.43,
+            21.238,
+            22.41,
+            22.868,
+            43.041,
+            23.753,
+            22.557,
+            24.1,
+            23.187,
+            22.609,
+            22.13,
+            23.175,
+            23.334,
+            22.082,
+            23.773,
+            22.699
+          ],
+          "per_query_latest_rank": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null
+          ]
+        },
+        "all_ordered_passage_digests_equal": true
+      }
+    },
+    "codex": {
+      "12": {
+        "before": {
+          "queries": 12,
+          "per_layer_loads": {
+            "cloud_cache": 12,
+            "key_sentences": 12,
+            "domains/td_4f8486b7": 6,
+            "domains/td_aaf2b263": 6
+          },
+          "reader_loads": 36,
+          "writer_loads": 3,
+          "writer_midpoint_domain": "td_4f8486b7",
+          "search_total_ms": 744.62,
+          "median_search_ms": 41.07,
+          "first_ms": 190.681,
+          "first_after_write_ms": 40.6,
+          "reader_ready_mib": {
+            "private": 68.66,
+            "rss": 85.77,
+            "peak_wset": 85.77,
+            "peak_pagefile": 68.66
+          },
+          "reader_end_mib": {
+            "private": 75.7,
+            "rss": 93.7,
+            "peak_wset": 108.75,
+            "peak_pagefile": 90.89
+          },
+          "writer_ready_mib": {
+            "private": 68.49,
+            "rss": 85.59,
+            "peak_wset": 85.59,
+            "peak_pagefile": 68.49
+          },
+          "writer_after_write_mib": {
+            "private": 74.81,
+            "rss": 92.54,
+            "peak_wset": 108.93,
+            "peak_pagefile": 95.23
+          },
+          "post_write_new_quote_ranks": [
+            2,
+            2,
+            2
+          ],
+          "latest_note_correct": 1,
+          "final_answer_contained_latest_code": true,
+          "per_query_loads": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "per_query_ms": [
+            190.681,
+            139.757,
+            40.071,
+            44.153,
+            42.439,
+            40.616,
+            40.6,
+            40.725,
+            40.449,
+            43.85,
+            41.415,
+            39.867
+          ],
+          "per_query_latest_rank": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null
+          ]
+        },
+        "after": {
+          "queries": 12,
+          "per_layer_loads": {
+            "cloud_cache": 2,
+            "key_sentences": 2,
+            "domains/td_4f8486b7": 2,
+            "domains/td_aaf2b263": 1
+          },
+          "reader_loads": 7,
+          "writer_loads": 3,
+          "writer_midpoint_domain": "td_4f8486b7",
+          "search_total_ms": 540.22,
+          "median_search_ms": 24.43,
+          "first_ms": 157.353,
+          "first_after_write_ms": 42.129,
+          "reader_ready_mib": {
+            "private": 68.21,
+            "rss": 85.4,
+            "peak_wset": 85.4,
+            "peak_pagefile": 68.21
+          },
+          "reader_end_mib": {
+            "private": 84.04,
+            "rss": 101.66,
+            "peak_wset": 109.66,
+            "peak_pagefile": 91.81
+          },
+          "writer_ready_mib": {
+            "private": 68.14,
+            "rss": 85.27,
+            "peak_wset": 85.27,
+            "peak_pagefile": 68.14
+          },
+          "writer_after_write_mib": {
+            "private": 77.59,
+            "rss": 95.3,
+            "peak_wset": 110.45,
+            "peak_pagefile": 96.82
+          },
+          "post_write_new_quote_ranks": [
+            2,
+            2,
+            2
+          ],
+          "latest_note_correct": 1,
+          "final_answer_contained_latest_code": true,
+          "per_query_loads": [
+            3,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_query_ms": [
+            157.353,
+            119.765,
+            29.099,
+            24.249,
+            28.614,
+            23.239,
+            42.129,
+            24.152,
+            22.419,
+            21.595,
+            22.995,
+            24.611
+          ],
+          "per_query_latest_rank": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null
+          ]
+        },
+        "all_ordered_passage_digests_equal": true
+      },
+      "24": {
+        "before": {
+          "queries": 24,
+          "per_layer_loads": {
+            "cloud_cache": 24,
+            "key_sentences": 24,
+            "domains/td_4f8486b7": 12,
+            "domains/td_aaf2b263": 12
+          },
+          "reader_loads": 72,
+          "writer_loads": 3,
+          "writer_midpoint_domain": "td_4f8486b7",
+          "search_total_ms": 1231.33,
+          "median_search_ms": 42.0,
+          "first_ms": 163.83,
+          "first_after_write_ms": 40.879,
+          "reader_ready_mib": {
+            "private": 68.75,
+            "rss": 85.89,
+            "peak_wset": 85.89,
+            "peak_pagefile": 68.75
+          },
+          "reader_end_mib": {
+            "private": 75.68,
+            "rss": 93.66,
+            "peak_wset": 109.0,
+            "peak_pagefile": 91.34
+          },
+          "writer_ready_mib": {
+            "private": 68.59,
+            "rss": 85.73,
+            "peak_wset": 85.73,
+            "peak_pagefile": 68.59
+          },
+          "writer_after_write_mib": {
+            "private": 74.53,
+            "rss": 92.51,
+            "peak_wset": 109.12,
+            "peak_pagefile": 95.43
+          },
+          "post_write_new_quote_ranks": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "latest_note_correct": 1,
+          "final_answer_contained_latest_code": true,
+          "per_query_loads": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "per_query_ms": [
+            163.83,
+            140.763,
+            46.628,
+            43.816,
+            41.935,
+            36.45,
+            41.11,
+            38.847,
+            42.107,
+            40.408,
+            43.074,
+            41.154,
+            40.879,
+            40.912,
+            39.391,
+            42.174,
+            42.75,
+            42.953,
+            38.552,
+            62.197,
+            42.112,
+            42.073,
+            39.795,
+            37.418
+          ],
+          "per_query_latest_rank": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null
+          ]
+        },
+        "after": {
+          "queries": 24,
+          "per_layer_loads": {
+            "cloud_cache": 2,
+            "key_sentences": 2,
+            "domains/td_4f8486b7": 2,
+            "domains/td_aaf2b263": 1
+          },
+          "reader_loads": 7,
+          "writer_loads": 3,
+          "writer_midpoint_domain": "td_4f8486b7",
+          "search_total_ms": 848.27,
+          "median_search_ms": 23.47,
+          "first_ms": 185.017,
+          "first_after_write_ms": 42.323,
+          "reader_ready_mib": {
+            "private": 68.17,
+            "rss": 85.48,
+            "peak_wset": 85.48,
+            "peak_pagefile": 68.17
+          },
+          "reader_end_mib": {
+            "private": 84.09,
+            "rss": 102.02,
+            "peak_wset": 109.45,
+            "peak_pagefile": 91.68
+          },
+          "writer_ready_mib": {
+            "private": 68.1,
+            "rss": 85.21,
+            "peak_wset": 85.21,
+            "peak_pagefile": 68.1
+          },
+          "writer_after_write_mib": {
+            "private": 75.64,
+            "rss": 93.62,
+            "peak_wset": 110.43,
+            "peak_pagefile": 96.7
+          },
+          "post_write_new_quote_ranks": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "latest_note_correct": 1,
+          "final_answer_contained_latest_code": true,
+          "per_query_loads": [
+            3,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_query_ms": [
+            185.017,
+            116.042,
+            21.694,
+            22.934,
+            22.161,
+            25.124,
+            24.948,
+            23.661,
+            23.002,
+            23.326,
+            24.987,
+            22.466,
+            42.323,
+            24.858,
+            26.144,
+            23.766,
+            23.352,
+            23.5,
+            22.555,
+            23.446,
+            22.492,
+            21.576,
+            22.353,
+            36.543
+          ],
+          "per_query_latest_rank": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null,
+            2,
+            null
+          ]
+        },
+        "all_ordered_passage_digests_equal": true
+      }
+    }
+  }
+}

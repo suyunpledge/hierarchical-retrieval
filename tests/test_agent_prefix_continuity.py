@@ -193,3 +193,29 @@ def test_legacy_provider_receipt_migrates_once_and_retention_is_bounded(tmp_path
     snapshot = reopened.snapshot("desk", "港口", include_cache_profiles=True)
     assert set(snapshot["provider_cache_profiles"]) == {str(i) for i in range(2, 10)}
     assert snapshot["provider_cache"]["signature"] == "9"
+
+
+def test_agent_keeps_existing_source_boundary_across_notes(tmp_path):
+    store = workspace_store(str(tmp_path))
+    source = '\n'.join(f'任务{i}的原始验收依据存放于对应的归档目录，核验编号为{i+105}。' for i in range(40))
+    store.attach_source('交接', '青山', source, source='验收表')
+    previous = None
+    for i in range(6):
+        if i == 2:
+            store.add_note('交接', '青山', '验收负责人改为周安。')
+        turn = prepare_turn(
+            TopicMode(workspace_id='交接', topic='青山', hot_prefix=True),
+            [ChatMessage(role='user', content=f'任务{i}的核验编号是多少？')],
+            'test-model', str(tmp_path), 6000, prefix_scope='local',
+        )
+        head, tail = turn.agent_memory_parts()
+        assert source in ''.join(m['content'] for m in head)
+        assert all('周安' not in m['content'] for m in head)
+        if i >= 2:
+            assert '周安' in str(tail)
+        assert f'任务{i}的核验编号' in tail[-1]['content']
+        assert turn.prompt_cache_key
+        if previous:
+            assert previous == (head, turn.prompt_cache_key)
+        previous = head, turn.prompt_cache_key
+        turn.finish_tool_turn('已核对。', evidence_read=True)

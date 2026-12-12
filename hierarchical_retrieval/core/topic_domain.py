@@ -74,6 +74,8 @@ class TopicDomainManager:
         self,
         embedding: NomicEmbedding,
         config: Optional[HConfig] = None,
+        *,
+        vector_store_factory=VectorStore,
     ):
         self.config = config or HConfig()
         self.embedding = embedding
@@ -88,6 +90,7 @@ class TopicDomainManager:
 
         # 关键句向量存储（按界域隔离）
         self._vector_stores: dict[str, VectorStore] = {}
+        self._vector_store_factory = vector_store_factory
         self._lock = threading.RLock()
 
     # ── 界域注册表持久化 ──────────────────────────────────
@@ -135,7 +138,7 @@ class TopicDomainManager:
         with self._lock:
             if domain_id not in self._vector_stores:
                 base_dir = self.config.storage_root
-                vs = VectorStore(
+                vs = self._vector_store_factory(
                     root_dir=f"{base_dir}/{self.config.vector_index_dir}/domains/{domain_id}",
                     dimension=self.config.embedding_dim,
                 )

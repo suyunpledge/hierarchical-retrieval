@@ -13,6 +13,8 @@ from typing import Literal, Optional
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from .core.hot_prefix import cached_input_tokens
+
 
 class TopicMode(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -156,9 +158,9 @@ def _prefix_state(blocks, prior, target, promoting, usage, chars, fixed_chars, t
     """Decide the next opening and carry only measured, avoidable input forward."""
     usage = usage if isinstance(usage, dict) else {}
     details = usage.get("prompt_tokens_details")
-    reads = details.get("cached_tokens") if isinstance(details, dict) else None
+    reads = cached_input_tokens(usage)
     total = usage.get("prompt_tokens")
-    valid = type(reads) is int and type(total) is int and 0 <= reads <= total and total > 0
+    valid = reads is not None and type(total) is int and total > 0
     if promoting:
         # A provider-confirmed zero write/read cannot seed the provisional block.
         # Older providers without write telemetry still get one chance at reuse.
@@ -457,7 +459,8 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
 
         built, heat_state = prepare(built, snapshot["events"], len(system), snapshot["hot_prefix"],
                                     [cache_owner, wid, topic, model, prefix_scope or cache_scope, system, budget, named],
-                                    topic, budget, sent_at)
+                                    topic, budget, sent_at,
+                                    source_wire=snapshot["messages"][0].get("wire_content") if snapshot["messages"] else None)
     cache_record = None
     cache_key = None
     if reading:
@@ -484,11 +487,12 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
                 "full" if prefix_blocks is None or prefix_blocks == 3 else f"blocks_{prefix_blocks}"
             ),
         )
-    if heat_state is not None:
+    if built.get("topic_prefix_key"):
         meta.update(prefix_policy="topic_heat", topic_prefix_blocks=built["topic_prefix_blocks"],
                     chat_prefix_blocks=built["chat_prefix_blocks"])
         cache_key = built["topic_prefix_key"]
-        cache_record = write_record = None
+        if heat_state is not None:
+            cache_record = write_record = None
     meta.update(checkpoint=built["checkpoint"], recalled=built["recalled"], chars=built["chars"])
 
     def persist(answer, usage):

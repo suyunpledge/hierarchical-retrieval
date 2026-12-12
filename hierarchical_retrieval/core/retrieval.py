@@ -21,7 +21,9 @@ from typing import Optional
 import numpy as np
 
 from ..config import HConfig
+from ..storage.vector_store import VectorStore
 from .embedding import NomicEmbedding
+from .document_versions import affects_version, requested_document_version
 from .cloud_cache import CloudCache
 from .key_sentence import KeySentenceLibrary
 from .topic_domain import TopicDomainManager, TopicDomain
@@ -53,15 +55,17 @@ class HierarchicalRetrieval:
         self,
         embedding: Optional[NomicEmbedding] = None,
         config: Optional[HConfig] = None,
+        *,
+        vector_store_factory=VectorStore,
     ):
         self.config = config or HConfig()
         self.embedding = embedding or NomicEmbedding(self.config)
         self._ingest_lock = threading.RLock()
 
         # 三级存储
-        self.cloud_cache = CloudCache(self.embedding, self.config)
-        self.key_sentence_lib = KeySentenceLibrary(self.embedding, self.config)
-        self.topic_manager = TopicDomainManager(self.embedding, self.config)
+        self.cloud_cache = CloudCache(self.embedding, self.config, vector_store_factory=vector_store_factory)
+        self.key_sentence_lib = KeySentenceLibrary(self.embedding, self.config, vector_store_factory=vector_store_factory)
+        self.topic_manager = TopicDomainManager(self.embedding, self.config, vector_store_factory=vector_store_factory)
 
         # 成功追加后检查新增向量是否会影响已有结果。generation 阻止并发检索回填旧快照。
         self._result_cache: "OrderedDict[tuple, CachedRetrieval]" = OrderedDict()
@@ -106,6 +110,10 @@ class HierarchicalRetrieval:
                 old_sentences = cached.result["key_sentences"]
                 sentence_floor = (old_sentences[-1]["score"] if len(old_sentences) == sentence_count
                                   else cfg.key_sentence_similarity_threshold)
+                version_question = requested_document_version(query)
+                if version_question and context_count and any(affects_version(version_question, text) for _, text in chunks):
+                    del self._result_cache[key]
+                    continue
                 if cached_signature != signature or changes_domain or any(
                     float(sentence["vector"] @ vector) >= sentence_floor - epsilon
                     for sentence in sentences
@@ -120,7 +128,7 @@ class HierarchicalRetrieval:
                         if score < cached.candidate_floor - epsilon:
                             continue
                         # A strong raw score can displace an old hit before reranking.
-                        if score >= cached.direct_floor - epsilon or (
+                        if version_question or score >= cached.direct_floor - epsilon or (
                             score + cfg.chunk_lexical_weight * TextProcessor.lexical_overlap(query, text)
                             >= cached.hybrid_floor - epsilon
                         ):
@@ -481,6 +489,7 @@ class HierarchicalRetrieval:
         # 向量检索能把目标对话排在第一，只是分数分布与关键句不同，故单独
         # 设阈值，并用关键词重合度校正专名/数字等被稠密向量稀释的命中。
         direct = []
+        window = []
         candidate_floor = float("-inf")
         hybrid_floor = self.config.chunk_similarity_threshold
         if tkc > 0 and getattr(self.config, "direct_chunk_search", False):
@@ -514,6 +523,25 @@ class HierarchicalRetrieval:
             by_chunk.values(), key=lambda c: c["hybrid_score"], reverse=True
         )
 
+        evidence = self.cloud_cache.version_evidence(query) if tkc else None
+        if evidence and evidence.entry_id:
+            preferred = next((hit for hit in unique_contexts if hit["entry_id"] == evidence.entry_id
+                              and hit["chunk_index"] == 0), None)
+            if preferred is None:
+                preferred = self.cloud_cache.version_hit(evidence, query_vector)
+                if preferred:
+                    lexical = TextProcessor.lexical_overlap(query, evidence.quote)
+                    preferred.update(via="version", sources=["version"], lexical=round(lexical, 4),
+                                     hybrid_score=preferred["score"] + self.config.chunk_lexical_weight * lexical)
+            if preferred:
+                unique_contexts = [dict(preferred, document_version=evidence.version),
+                                   *(hit for hit in unique_contexts if hit["entry_id"] not in evidence.related)]
+                result["key_sentences"] = [hit for hit in result["key_sentences"]
+                                           if hit.get("source_entry_id") not in evidence.related - {evidence.entry_id}]
+        elif evidence:
+            result["clarification"] = evidence.quote
+            result["key_sentences"] = []
+            unique_contexts = []
         result["full_contexts"] = unique_contexts[:tkc * tks]
 
         # ── 生成摘要信息 ──────────────────────────────────
@@ -738,6 +766,12 @@ class HierarchicalRetrieval:
             evidence = self._rehearsal_evidence(scope, revisions, pending, passages)
             return evidence if len(evidence) <= budget else ""
         book_source = TextProcessor.asks_for_book_source(revision_query)
+        if not book_source and not revision and not recent_user_texts:
+            evidence = self.cloud_cache.version_evidence(query, anchor_query)
+            if evidence:
+                label = {"current": "现行记录原文", "earliest": "最早记录原文", "clarify": "请先澄清"}
+                note = label[evidence.version] + "：" + evidence.quote
+                return note if len(note) <= budget else ""
         if book_source:
             revision, revision_time = "", float("inf")
         if focus_distance and revision:

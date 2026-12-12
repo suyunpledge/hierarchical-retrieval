@@ -808,6 +808,17 @@ def test_embedding_cache_hits_and_safety():
     assert np.array_equal(out[0], out[2])
 
 
+def test_long_embeddings_reuse_only_exact_inputs_without_retaining_the_text_key():
+    emb = CountingEmbedding(HConfig())
+    document = "第三稿核对原句。" * 1000
+    amended = document + "更正"
+    first = emb.embed(document)
+    assert emb.embed(" " + document + "\r\n") is first
+    emb.embed(amended)
+    assert emb.requests == [document, amended]
+    assert [len(key) for key in emb._cache_state()["items"]] == [32, 32]
+
+
 def test_ingest_reuses_embeddings_of_same_text():
     """短消息 ingest：chunk / 话题分配 / 关键句是同一文本，只请求一次嵌入。"""
     hr, emb = make_counting_hr()

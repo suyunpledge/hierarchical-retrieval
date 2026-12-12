@@ -78,6 +78,20 @@ def test_dialogue_prefix_loses_support_when_retrieval_moves_to_a_new_fact():
     assert old not in str(updated["messages"])
 
 
+def test_hot_prefix_uses_flat_cache_receipts_and_ignores_ambiguous_counts():
+    state = {"misses": 2, "pause": 0}
+    assert observed(state, 1, {"prompt_tokens": 40, "prompt_cache_hit_tokens": 0})["pause"] == 6
+    assert observed(state, 1, {"prompt_tokens": 40, "prompt_cache_hit_tokens": 12})["misses"] == 0
+    for usage in (
+        {"prompt_tokens": 40},
+        {"prompt_tokens": 0, "prompt_cache_hit_tokens": 0},
+        {"prompt_cache_hit_tokens": True},
+        {"prompt_tokens": 40, "prompt_cache_hit_tokens": 41},
+        {"prompt_cache_hit_tokens": 0, "prompt_tokens_details": {"cached_tokens": 12}},
+    ):
+        assert observed(state, 1, usage) == state
+
+
 def test_format_followup_is_not_a_revision_but_mixed_edits_survive():
     old = "回到进门收票那段。按最新工作稿。是谁拿走什么，他把东西给了谁？请按人物、物件、所问细节依次回答，只写这三项。"
     assert settled_read_question(old, formatted=True)

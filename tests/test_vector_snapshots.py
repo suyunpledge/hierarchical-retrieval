@@ -2,6 +2,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+import weakref
 from pathlib import Path
 
 import faiss
@@ -9,6 +11,7 @@ import numpy as np
 import pytest
 
 from hierarchical_retrieval.storage.vector_store import VectorStore
+from hierarchical_retrieval.storage.read_index_cache import ReadIndexCache
 
 VECTORS = np.eye(3, dtype=np.float32)
 
@@ -112,6 +115,54 @@ def test_legacy_pair_upgrades_without_losing_source_rows(tmp_path):
     reopened = VectorStore(str(tmp_path), 3)
     assert reopened.search(VECTORS[0], 1)[0]["id"] == "old"
     assert reopened.search(VECTORS[1], 1)[0]["id"] == "new"
+
+
+def test_cached_read_tracks_legacy_pair_and_snapshot_publications(tmp_path):
+    legacy_pair(tmp_path, 1)
+    cache = ReadIndexCache()
+    old = cache.open(tmp_path, 3)
+    assert cache.open(tmp_path, 3) is old
+
+    meta = tmp_path / "metadata.json"
+    stat = meta.stat()
+    meta.write_bytes(meta.read_bytes().replace(b'"entry"', b'"other"'))
+    os.utime(meta, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    updated = cache.open(tmp_path, 3)
+    assert updated.get_metadata("old")["entry_id"] == "other"
+    # Update only the vector, again preserving the file length and timestamp.
+    idx = tmp_path / "vector_index.faiss"
+    stat = idx.stat()
+    new_index = faiss.IndexFlatIP(3)
+    new_index.add(VECTORS[1:2])
+    faiss.write_index(new_index, str(idx))
+    os.utime(idx, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    assert cache.open(tmp_path, 3).search(VECTORS[1], 1)[0]["score"] == pytest.approx(1)
+
+    VectorStore(str(tmp_path), 3).add("new", VECTORS[2])
+    published = cache.open(tmp_path, 3)
+    assert published.count() == 2 and cache.open(tmp_path, 3) is published
+    VectorStore(str(tmp_path), 3).update_metadata("new", {"version": 2})
+    assert cache.open(tmp_path, 3).get_metadata("new") == {"version": 2}
+    (tmp_path / "vector_snapshot.zip").write_bytes(b"truncated")
+    with pytest.raises(RuntimeError, match="拒绝使用空索引"):
+        cache.open(tmp_path, 3)
+
+
+def test_read_cache_evicts_by_budget_and_releases_idle_indexes(tmp_path):
+    for name in ("a", "b"):
+        VectorStore(str(tmp_path / name), 3).add("row", VECTORS[0])
+    size = (tmp_path / "a/vector_snapshot.zip").stat().st_size
+    small = ReadIndexCache(max_bytes=size - 1)
+    assert small.open(tmp_path / "a", 3) is not small.open(tmp_path / "a", 3)
+    cache = ReadIndexCache(max_bytes=size, idle_seconds=0.1)
+    first = weakref.ref(cache.open(tmp_path / "a", 3))
+    second = weakref.ref(cache.open(tmp_path / "b", 3))
+    assert first() is None
+    assert second() is not None
+    deadline = time.monotonic() + 3
+    while second() is not None and time.monotonic() < deadline:
+        time.sleep(.02)
+    assert second() is None
 
 
 def test_torn_legacy_pair_is_rejected_before_new_rows_can_be_mislabeled(tmp_path):

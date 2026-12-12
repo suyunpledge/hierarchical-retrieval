@@ -25,6 +25,7 @@ from ..storage.local_storage import LocalStorage
 from ..storage.vector_store import VectorStore
 from ..utils.text_processor import TextProcessor
 from .embedding import NomicEmbedding
+from .document_versions import DocumentMemory, requested_document_version
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +42,8 @@ class CloudCache:
         self,
         embedding: NomicEmbedding,
         config: Optional[HConfig] = None,
+        *,
+        vector_store_factory=VectorStore,
     ):
         self.config = config or HConfig()
         self.embedding = embedding
@@ -51,7 +54,7 @@ class CloudCache:
             root_dir=f"{base_dir}/{self.config.cloud_cache_dir}",
             use_json=True,
         )
-        self._vector_store = VectorStore(
+        self._vector_store = vector_store_factory(
             root_dir=f"{base_dir}/{self.config.vector_index_dir}/cloud_cache",
             dimension=self.config.embedding_dim,
         )
@@ -64,6 +67,7 @@ class CloudCache:
         self._content_index_path = self._text_store.root / "content_index.json"
         self._content_index: dict[str, str] = {}
         self._content_lock = threading.RLock()
+        self.document_memory = DocumentMemory()
         self._index_verified = False
         if self._content_index_path.exists():
             try:
@@ -414,6 +418,38 @@ class CloudCache:
         return [(vector, meta["chunk_text"])
                 for _, vector, meta in self._vector_store.vectors_by_entry(entry_id)]
 
+    def version_evidence(self, query, anchor_query=None):
+        request = requested_document_version(query)
+        if request is None:
+            return None
+        anchored = bool(anchor_query and not request[0].strip("的 "))
+        if anchored:
+            prior = requested_document_version(anchor_query)
+            if prior and prior[1].startswith('@') == request[1].startswith('@') and (
+                not prior[1] or not request[1] or prior[1] == request[1] or request[1] == '@text'
+            ):
+                request = prior[0], request[1] or prior[1], request[2]
+
+        def load(identity):
+            return self._vector_store.get_metadata(f"{identity}_chunk_0")
+
+        def committed(identity, quote):
+            record = self._load_record(identity)
+            return record and record.get("ingest_result") and record["full_text"].strip() == quote
+
+        with self._content_lock:
+            entries = set(self._content_index.values())
+            if self._pending:
+                entries.discard(self._pending["entry_id"])
+            return self.document_memory.resolve(request, entries, load, committed, anchored=anchored)
+
+    def version_hit(self, evidence, query_vector):
+        for _, vector, meta in self._vector_store.vectors_by_entry(evidence.entry_id):
+            if meta.get("chunk_index") == 0 and meta.get("chunk_text") == evidence.quote:
+                return {**meta, "score": float(vector @ query_vector),
+                        "full_text": self.get_full_text(evidence.entry_id)}
+        return None
+
     def iter_committed_text(self, *, with_metadata=False):
         """Read committed records for the local chapter and correction lookup."""
         for entry_id in self.list_entries():
@@ -489,6 +525,12 @@ class CloudCache:
         if record:
             record["ingest_result"] = result
             self._save_record(entry_id, record)
+            if len(record['full_text']) <= 1024:
+                try:
+                    passage = self._vector_store.get_metadata(f"{entry_id}_chunk_0")
+                    self.document_memory.warm(entry_id, passage, record['full_text'])
+                except Exception:
+                    logger.exception("版本预处理失败，下一次查询将从原文恢复")
 
     def delete_entry(self, entry_id: str) -> bool:
         """Remove an entry and its indexed chunks during a failed ingest."""

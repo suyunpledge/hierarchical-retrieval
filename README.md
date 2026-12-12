@@ -31,6 +31,15 @@ Windows 宿主默认让 OpenBLAS 使用一个线程，已有的显式线程配�
 
 [Windows 多会话内存与嵌入显存对照](results/20261205-memory-footprint/README.md)
 
+同一 MCP 会话连续查文档时，会在项目锁内核对全文、关键句和当前话题的向量索引，复用版本相同的索引。另一个 Agent 提交更正后，下次查询会重新加载发生变化的索引。旧版双文件索引核对两个文件的内容。每个 MCP 进程最多保留 16 个索引，合计按磁盘大小计 32 MiB，空闲 30 秒后释放索引引用。实际进程内存还包含 FAISS、Python 对象和本轮检索材料。[双 Agent 共库的加载、耗时与内存实测](results/20261206-mcp-index-reuse/report.md)
+
+查文档里的数值版本时，可问“星槎射电望远镜本次观测的同步脉冲周期现在是多少？”或“最早是多少？”，追问的工具参数也应带上事项和字段。如果召回片段能确认同一标题、字段和单位的原始值及明确更正，`search_documents` 会把所问版本的原句放在第一位，并附上 `document_version`。同一事项的更正沿用原记录标题，追加“更正”或“再次更正”即可。
+[两次更正后的版本排序对照](results/20261208-document-version-order/report.md)
+
+普通文档也支持负责人、文件或路径、方案与任务状态。先写入“青山项目：验收负责人为林明。”，再写入“青山项目更正：验收负责人改为沈青。”。问“青山项目验收负责人现在是谁？”可以读回更正。追问“最早是谁？”时，将已确认的完整问题传给 `anchor_query`。后台整理短记录，读取时会补查刚提交的更正。
+
+使用话题接口时可设 `HR_TOPIC_HOT_PREFIX=1`。Agent 客户端调用 `turn.agent_memory_parts()`，把稳定资料放在本轮问题之前，将增量证据和更正随工具结果返回。使用 MiMo 时，工具返回后可在末尾重申本轮问题和输出格式。[双话题 MiMo 对照与逐问结果](results/tim-agent-memory/report.md)
+
 ## 准备本地演示环境
 
 需要 Python 3.12、Git 和正在运行的本地 Ollama。在项目根目录运行 `python -m venv .venv`。PowerShell 中用 `.\.venv\Scripts\Activate.ps1` 激活，macOS 或 Linux 用 `source .venv/bin/activate`。然后安装两个演示共用的固定版本 Keystone 并下载模型。

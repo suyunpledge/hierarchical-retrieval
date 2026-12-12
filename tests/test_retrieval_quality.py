@@ -15,6 +15,41 @@ def engine(tmp_path):
     return HierarchicalRetrieval(embedding=CountingEmbedding(config), config=config)
 
 
+def test_numeric_revisions_override_dense_cutoffs_and_cached_answers(engine):
+    engine.config.chunk_similarity_threshold = 2
+    engine.config.key_sentence_similarity_threshold = 2
+    query = "南岸观测站采样间隔现在是多少？"
+    original = "南岸观测站的日志：本次测试的采样时间间隔为12秒。"
+    engine.ingest(original)
+    assert engine.assemble_context("现在是多少？", anchor_query=query) == "现行记录原文：" + original
+    for value in (15, 19):
+        change = f"南岸观测站的日志更正：本次测试的采样时间间隔改为{value}秒。"
+        engine.ingest(change)
+        for _ in range(2):
+            rows = engine.retrieve(query)["full_contexts"]
+            assert [row["chunk_text"] for row in rows] == [change]
+        assert engine.assemble_context(query) == "现行记录原文：" + change
+        assert engine.assemble_context("最早是多少？", anchor_query=query) == "最早记录原文：" + original
+    assert engine.assemble_context("最早是多少？").startswith("请先澄清")
+    assert engine.assemble_context("最早是多少米？", anchor_query=query).startswith("请先澄清")
+    assert engine.assemble_context(query, char_budget=4) == ""
+
+
+def test_revision_collision_and_removal(engine):
+    query = "南岸观测站脉冲间隔现在是多少？"
+    engine.ingest("南岸观测站的日志：同步脉冲周期为12秒。")
+    engine.ingest("南岸观测站的日志更正：同步脉冲周期改为14秒。")
+    evidence = engine.cloud_cache.version_evidence
+    assert evidence(query).version == "current"
+    ambiguous = engine.ingest("南岸观测站的日志：异步脉冲周期为11秒。")
+    assert evidence(query).version == "clarify"
+    assert evidence("南岸观测站同步脉冲周期最早是多少秒？").version == "earliest"
+    engine.cloud_cache.delete_entry(ambiguous["entry_id"])
+    assert evidence(query).version == "current"
+    engine.ingest("南岸观测站的日志：同步脉冲周期为33秒。")
+    assert evidence(query).version == "clarify"
+
+
 def test_contexts_share_query_vector_and_need_one_embed(engine, monkeypatch):
     result = engine.ingest(CONV_A)
     query = engine.key_sentence_lib.get_sentence(result["sentence_ids"][0])["text"]
@@ -199,8 +234,9 @@ def test_config_change_during_retrieve_cannot_fill_old_result(engine, monkeypatc
     (0.71, "钥匙归还", False),   # A lexical match can change the winner.
     (0.85, "天气", False),      # Recheck ties at the raw cutoff.
 ])
-def test_append_checks_dense_and_hybrid_cutoffs(engine, monkeypatch, score, text, remains):
-    query = "钥匙归还"
+@pytest.mark.parametrize("version_question", [False, True])
+def test_append_checks_dense_and_hybrid_cutoffs(engine, monkeypatch, score, text, remains, version_question):
+    query = "备用钥匙数量现在是多少" if version_question else "钥匙归还"
     engine.config.chunk_candidates = 2
     engine.config.chunk_lexical_weight = 0.3
     engine.config.chunk_similarity_threshold = 0.6
@@ -214,4 +250,66 @@ def test_append_checks_dense_and_hybrid_cutoffs(engine, monkeypatch, score, text
     vector = engine.embedding.embed(query)
     monkeypatch.setattr(engine.cloud_cache, "entry_chunk_vectors", lambda _: [(vector * score, text)])
     engine._revalidate_after_append("c", [])
+    if version_question:
+        remains = score < 0.68
     assert engine.cache_stats()["retrieval"]["size"] == int(remains)
+
+
+@pytest.mark.parametrize('field,ask,values', [
+    ('验收负责人', '是谁', ('林明', '沈青', '周安')),
+    ('交付文件', '是哪个文件', ('2025.csv', '2026.csv', '2027.csv')),
+    ('输出路径', '在哪里', ('D:/a.txt', 'D:/b.txt', 'D:/c.txt')),
+    ('部署方案', '是什么', ('分批上线', '全量上线', '分批上线')),
+    ('任务状态', '是什么状态', ('已排队', '执行中', '已完成')),
+])
+def test_text_revisions_survive_restart_and_rollback(engine, field, ask, values):
+    query = f'请问青山项目的{field}现在{ask}？'
+    original = f'青山项目：{field}为{values[0]}。'
+    change = f'青山项目更正：{field}改为{values[1]}。'
+    latest = f'青山项目再次更正：{field}改为{values[2]}。'
+    engine.ingest(original)
+    assert engine.retrieve(query)['full_contexts'][0]['chunk_text'] == original
+    engine.ingest(change)
+    engine.ingest(latest)
+    engine.ingest(f'青山项目更正：{field}改为待定。')
+    engine.ingest(f'东湖项目：{field}为其他值。')
+    assert engine.retrieve(query)['full_contexts'][0]['chunk_text'] == latest
+    restored = HierarchicalRetrieval(config=engine.config, embedding=CountingEmbedding(engine.config))
+    for instance in (engine, restored):
+        evidence = instance.cloud_cache.version_evidence
+        assert evidence(query).quote == latest
+        assert len(evidence(query).related) == 3
+        assert evidence('最早是什么？', query).quote == original
+        assert evidence('现在是多少？', query).version == 'clarify'
+        assert evidence('现在是什么？').version == 'clarify'
+
+
+def test_delayed_projection_cannot_revive_a_deleted_correction(engine, monkeypatch):
+    from hierarchical_retrieval.core import document_versions as versions
+
+    queued = []
+    monkeypatch.setattr(versions._WORKER, 'submit', lambda fn, *args: queued.append((fn, args)))
+    original = '青山项目：验收负责人是小李。'
+    edit = '青山项目更正：验收负责人改为小林。'
+    query = '青山项目验收负责人现在是谁？'
+    engine.ingest(original)
+    identity = engine.ingest(edit)['entry_id']
+    assert len(queued) == 2
+    evidence = engine.cloud_cache.version_evidence
+    assert evidence(query).quote == edit
+    engine.cloud_cache.delete_entry(identity)
+    assert evidence(query).quote == original
+    for fn, args in reversed(queued):
+        fn(*args)
+    assert evidence(query).quote == original
+
+
+def test_background_fact_projection_skips_reloading_committed_text(engine, monkeypatch):
+    from hierarchical_retrieval.core import document_versions as versions
+
+    engine.ingest('青山项目：任务状态是已排队。')
+    edit = '青山项目更正：任务状态改为已完成。'
+    engine.ingest(edit)
+    versions._WORKER.submit(lambda: None).result(timeout=5)
+    monkeypatch.setattr(engine.cloud_cache, '_load_record', lambda *_: pytest.fail('redundant disk read'))
+    assert engine.cloud_cache.version_evidence('青山项目任务状态现在是什么？').quote == edit

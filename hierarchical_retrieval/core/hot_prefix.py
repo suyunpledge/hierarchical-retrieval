@@ -53,9 +53,24 @@ def stable_material(built, events, system_count):
     return (("dialogue", last_edit), remembered[:12], "") if remembered else None
 
 
-def prepare(built, events, system_count, previous, profile, topic, budget, now):
+def prepare(built, events, system_count, previous, profile, topic, budget, now, *, source_wire=None):
+    if built.get("one_time_document"):
+        return built, None
+    # Reuse the complete opening already selected by the branch builder.
+    # Verify it against the immutable attachment before promoting it.
+    marks = built.get("cache_breakpoints")
+    if marks and events and events[0]["kind"] == "source" and "scene_material" not in built:
+        opening = built["messages"][system_count:marks[-1] + 1]
+        if opening and opening[0]["content"] == "当前话题：" + topic:
+            opening = opening[1:]
+        literal = "".join(message["content"] for message in opening)
+        source_text = source_wire or events[0]["user"]
+        if literal and source_text.startswith(literal) and marks[-1] < len(built["messages"]) - 1:
+            key = _hash(json.dumps([profile, "opening", _hash(source_text)], ensure_ascii=False))
+            return dict(built, topic_prefix_key=key, topic_prefix_blocks=len(marks),
+                        chat_prefix_blocks=len(marks), cache_evidence_prefix_only=True), None
     material = stable_material(built, events, system_count)
-    if not material or built.get("one_time_document"):
+    if not material:
         return built, None
     source, lines, witness = material
     scope = _hash(json.dumps([profile, source], ensure_ascii=False))
@@ -126,7 +141,7 @@ def prepare(built, events, system_count, previous, profile, topic, budget, now):
     leading_digest = _hash(json.dumps([leading["role"], leading["content"]], ensure_ascii=False))
     state["leading_evidence"] = leading_digest
     chat_blocks = blocks
-    if blocks and previous.get("leading_evidence") == leading_digest:
+    if blocks and ("scene_material" in built or previous.get("leading_evidence") == leading_digest):
         leading_lines = set(leading["content"].splitlines())
         if all(line in leading_lines for line in pinned[:len(blocks)]):
             chat_blocks = []
@@ -144,12 +159,29 @@ def prepare(built, events, system_count, previous, profile, topic, budget, now):
     return result, state
 
 
+def cached_input_tokens(usage):
+    """Return confirmed reads from either supported chat usage format."""
+    if not isinstance(usage, dict):
+        return None
+    detail = usage.get("prompt_tokens_details")
+    nested = detail.get("cached_tokens") if isinstance(detail, dict) else None
+    flat = usage.get("prompt_cache_hit_tokens")
+    if nested is not None and flat is not None and (type(flat) is not int or flat != nested):
+        return None
+    reads = nested if nested is not None else flat
+    if type(reads) is not int or reads < 0:
+        return None
+    total = usage.get("prompt_tokens")
+    if total is not None and (type(total) is not int or total <= 0 or reads > total):
+        return None
+    return reads
+
+
 def observed(state, blocks, usage):
     if not state or not blocks or not isinstance(usage, dict):
         return state
-    detail = usage.get("prompt_tokens_details") or {}
-    reads = detail.get("cached_tokens") if isinstance(detail, dict) else None
-    if type(reads) is int and reads >= 0:
+    reads = cached_input_tokens(usage)
+    if reads is not None:
         state = dict(state, misses=0 if reads else state["misses"] + 1)
         if state["misses"] >= 3:
             state.update(pause=6, misses=0)

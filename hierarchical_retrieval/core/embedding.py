@@ -14,6 +14,7 @@ Embedding 服务 —— 双后端嵌入向量客户端（llama.cpp / Ollama）
 向量余弦 > 0.9999，FAISS 索引可跨后端直接续用，无需重建。
 """
 
+import hashlib
 import logging
 import threading
 from collections import OrderedDict
@@ -146,16 +147,19 @@ class NomicEmbedding:
         if cache["capacity"] <= 0:
             return self._embed_uncached(text, strict)
 
+        # Large inputs can be complete documents. Bound key memory independently
+        # of input size; bytes and str keep digests distinct from literal queries.
+        key = hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest() if len(text) > 512 else text
         with cache["condition"]:
             while True:
-                vec = cache["items"].get(text)
+                vec = cache["items"].get(key)
                 if vec is not None:
-                    cache["items"].move_to_end(text)
+                    cache["items"].move_to_end(key)
                     cache["hits"] += 1
                     return vec
-                if text not in cache["inflight"]:
+                if key not in cache["inflight"]:
                     cache["misses"] += 1
-                    cache["inflight"].add(text)
+                    cache["inflight"].add(key)
                     generation = cache["generation"]
                     break
                 cache["condition"].wait()
@@ -167,14 +171,14 @@ class NomicEmbedding:
                 vec.setflags(write=False)
                 with cache["condition"]:
                     if generation == cache["generation"]:
-                        cache["items"][text] = vec
-                        cache["items"].move_to_end(text)
+                        cache["items"][key] = vec
+                        cache["items"].move_to_end(key)
                         while len(cache["items"]) > cache["capacity"]:
                             cache["items"].popitem(last=False)
             return vec
         finally:
             with cache["condition"]:
-                cache["inflight"].discard(text)
+                cache["inflight"].discard(key)
                 cache["condition"].notify_all()
 
     # ── 嵌入缓存 ─────────────────────────────────────────────
