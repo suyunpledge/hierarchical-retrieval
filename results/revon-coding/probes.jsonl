@@ -1,0 +1,6 @@
+{"tag":"RC3","i":5,"step":2,"choice":["topic_recall","topic_recall"],"input":4524,"output":51,"cached":4480,"sent":"c11fae6bd1ed9e4a","surface":"25159792933822d5","original":"c11fae6bd1ed9e4a","variant":"original"}
+{"tag":"RC3","i":5,"step":2,"choice":["topic_recall","file_outline"],"input":4575,"output":40,"cached":4480,"sent":"a24ae492c7d8b8da","surface":"25159792933822d5","original":"c11fae6bd1ed9e4a","variant":"suggestion"}
+{"tag":"RGY","i":5,"step":2,"choice":["topic_recall","topic_recall"],"input":4369,"output":38,"cached":4288,"sent":"ba0c4d671791b042","surface":"25159792933822d5","original":"6426d9a674046f39","variant":"suggestion"}
+{"tag":"RGY","i":5,"step":2,"choice":["topic_recall","topic_recall"],"input":4318,"output":43,"cached":4288,"sent":"6426d9a674046f39","surface":"25159792933822d5","original":"6426d9a674046f39","variant":"original"}
+{"tag":"RC3","i":5,"step":2,"choice":["edit_file"],"input":4582,"output":165,"cached":4480,"sent":"ebd31f8d28b2ae9c","surface":"25159792933822d5","original":"c11fae6bd1ed9e4a","variant":"next_step"}
+{"tag":"RGY","i":5,"step":2,"choice":["topic_recall"],"input":4376,"output":21,"cached":4288,"sent":"df5c3fadd2d0d28c","surface":"25159792933822d5","original":"6426d9a674046f39","variant":"next_step"}

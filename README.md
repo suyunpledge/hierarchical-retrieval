@@ -46,6 +46,8 @@ Keystone 的 `register_memory_tools` 提供只读工具 `topic_recall`。给同�
 
 频繁压缩的 Keystone 会话可以[按 Agent 启用前缀保留](GUIDE.md#keystone-压缩时保留前缀)。在另一组 56 轮同题对照中，软预算为 4,000 字符时，缓存命中率从 85.73% 升至 88.27%，未缓存输入减少 18.0%，36 次查询最终都答对并核验了原话。2,000 字符下仍有明显波动。[压缩前后逐轮对照与限制](results/keystone-prefix/report.md)
 
+在本机 Revon 的 48 轮编程实验中，两位 MiMo Agent 共用一个项目和记忆库，自主选择工具创建文件、修改代码、跑测试并核对更正。采用 6,000 字符配置的两次实测命中率为 93.90% 和 94.20%，连续 8 轮最低为 91.04% 和 91.59%。最后一次 48 轮均通过任务检查，首轮命中率只有 77.47%。增加预算可能推高总输入，完整复用前缀仍可能出现零命中。[按 Agent 接入](GUIDE.md#revon-编程任务与共享记忆) · [预算对照、逐轮回执与限制](results/revon-coding/report.md)
+
 ## 准备本地演示环境
 
 需要 Python 3.12、Git 和正在运行的本地 Ollama。在项目根目录运行 `python -m venv .venv`。PowerShell 中用 `.\.venv\Scripts\Activate.ps1` 激活，macOS 或 Linux 用 `source .venv/bin/activate`。然后安装两个演示共用的固定版本 Keystone 并下载模型。

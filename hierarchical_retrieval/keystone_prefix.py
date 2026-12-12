@@ -86,9 +86,7 @@ def _exchanges(turn):
     return receipts
 
 
-def _project(messages, prefix, pins, target, size):
-    from keystone.context_transaction import valid_tool_pairs
-
+def _project(messages, prefix, pins, target, size, valid_tool_pairs):
     if not prefix or messages[: len(prefix)] != list(prefix) or not valid_tool_pairs(messages):
         return None
     turns = []
@@ -105,7 +103,9 @@ def _project(messages, prefix, pins, target, size):
         return None
     # The active question and its complete native tool transcript are indivisible.
     active = turns.pop()
-    current = {key: rev for _, key, rev in _exchanges(active)}
+    current = {}
+    for _, key, rev in _exchanges(active):
+        current[key] = max(current.get(key, 0), rev)
     gap = {"role": "user", "content": _GAP}
     head = list(prefix)
     room = target - size(head) - size(active) - size([gap])
@@ -213,8 +213,10 @@ def _project(messages, prefix, pins, target, size):
 
 
 class _MemoryBudget:
-    def __init__(self, native):
+    def __init__(self, native, validator):
         self.native = native
+        self.valid_tool_pairs = validator
+        self.coding = False
 
     @property
     def max_chars(self):
@@ -238,11 +240,31 @@ class _MemoryBudget:
     def should_compact(self, messages):
         return self.native.should_compact(messages)
 
-    def compact(self, messages, summariser=None, *, max_chars=None, pinned_contents=(), prefix_messages=()):
+    def compact(
+        self, messages, summariser=None, *, max_chars=None, pinned_contents=(), prefix_messages=(), **options
+    ):
         target = self.native.max_chars if max_chars is None else max_chars
         if summariser is None and prefix_messages and self.size(messages) > target:
-            result = _project(messages, prefix_messages, set(pinned_contents), target, self.size)
-            if result is not None:
+            fits = options.get("layout_fits")
+            if self.coding:
+                from .revon_coding import project_coding
+
+                mixed = project_coding(
+                    self.native,
+                    messages,
+                    prefix_messages,
+                    set(pinned_contents),
+                    target,
+                    options.get("sent_messages", 0),
+                    self.valid_tool_pairs,
+                    layout_fits=fits,
+                )
+                if mixed is not None:
+                    return mixed
+            result = _project(
+                messages, prefix_messages, set(pinned_contents), target, self.size, self.valid_tool_pairs
+            )
+            if result is not None and (fits is None or fits(result)):
                 return result
         return self.native.compact(
             messages,
@@ -250,15 +272,22 @@ class _MemoryBudget:
             max_chars=max_chars,
             pinned_contents=pinned_contents,
             prefix_messages=prefix_messages,
+            **options,
         )
 
 
 def enable_memory_prefix(agent):
     """Install before the first run, on this Agent only. Never replace custom policies."""
-    from keystone.compaction import ContextBudget
-
     if isinstance(agent.compactor, _MemoryBudget):
         return
+    if type(agent.compactor).__module__ == "revon.compaction":
+        from revon.compaction import ContextBudget
+        from revon.context_transaction import valid_tool_pairs
+    elif type(agent.compactor).__module__ == "keystone.compaction":
+        from keystone.compaction import ContextBudget
+        from keystone.context_transaction import valid_tool_pairs
+    else:
+        raise TypeError("Expected the default Keystone or Revon ContextBudget")
     if type(agent.compactor) is not ContextBudget:
         raise TypeError("Expected Keystone's default ContextBudget")
-    agent.compactor = _MemoryBudget(agent.compactor)
+    agent.compactor = _MemoryBudget(agent.compactor, valid_tool_pairs)

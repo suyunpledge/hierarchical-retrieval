@@ -429,6 +429,40 @@ enable_memory_prefix(agent)
 
 压缩后的旧消息只能用来定位。交付前仍应核对当轮回执。以短笔记交接为主时，可从 `LoopLimits(context_chars=4000)` 试起。通用编程工具的回执可能大得多，需要按宿主工作负载评估预算。[同预算对照和复现方法](results/keystone-prefix/report.md)
 
+### Revon 编程任务与共享记忆
+
+在 Revon 0.9.0 的 Python 宿主中，每个 Agent 使用独立的 `home`、注册表、历史和 `agent_id`。双方共享项目目录 `work`、记忆目录 `storage_root`、工作区标识和获准的库。把记忆目录放在项目外，继续使用宿主的文件修订检查、工具权限和测试入口。以下片段沿用宿主已经构建的对象。
+
+```python
+from revon.loop import Agent, LoopLimits
+from hierarchical_retrieval.keystone_prefix import align_keystone_identity
+from hierarchical_retrieval.keystone_topics import register_memory_tools
+from hierarchical_retrieval.revon_coding import enable_coding_memory
+
+class CodingAgent(Agent):
+    def system_prompt(self):
+        return align_keystone_identity(super().system_prompt(), self.name)
+
+register_memory_tools(
+    registry, storage_root, "parcel", library="ops", agent_id=name,
+    compact_receipts=True, link_revisions=True, guide_misses=True,
+)
+agent = CodingAgent(
+    home=home, workspace=work, name=name, registry=registry,
+    router=router, policy=policy, file_guard=file_guard,
+    limits=LoopLimits(context_chars=6000),
+)
+enable_coding_memory(agent)  # 在第一次 run 之前调用
+```
+
+`enable_coding_memory` 只影响传入的 Agent。它沿用 Revon 的归档、取消、工具配对和上下文容量校验。压缩时尽量原样保留已发送的开场登记和本轮完整的工具往返。如果本轮已查到同一来源的不同修订，会放弃冲突的开场登记。中间历史由 Revon 摘录文件观察、测试错误和可回查的附件。对于已核实的具名读取，摘要只保留来源标识，原始工具结果仍在宿主归档。普通对话、未知工具和过大的工具往返可能回到原有压缩路径。
+
+开场登记只提供历史线索。同事写入更正后，读取现行决定仍须核对本轮 `topic_recall` 的库、话题、来源、版本和完整原话。两位 Agent 交替修改文件时，先重新读文件再编辑。需要多个 Agent 同时写同一个文件时，还要由宿主处理并发冲突。
+
+`guide_misses=True` 单独控制编程场景的检索说明。在跨库查询返回 `missing` 时，工具提醒模型区分用户已明确给出的新修改要求和依赖旧记录的任务。缺少必要的历史依据时应澄清。此选项不会替模型选工具、强制写文件或更改命中结果。
+
+可从 `context_chars=6000` 开始测量。Revon 会根据路由调整预算，本次两档 4,000 和 6,000 实际对应 8,000 和 12,000 字符的压缩器上限。比较时同时看未缓存量、总输入和连续窗口，避免只按整场命中率选预算。[真实工具调用、缓存波动和复现方法](results/revon-coding/report.md)
+
 ### 写入重试、重启与备份
 
 同一次更正重试时，请复用原来的 `request_id` 和正文。即使另一位 Agent 已写入下一版，首次写入取得的修订号和原话仍可按该请求读回。需要当前决定时应重新检索话题。若定位与读原话之间发生更正，Keystone 应重新定位，再打开新修订。

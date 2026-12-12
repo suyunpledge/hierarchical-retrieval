@@ -23,7 +23,8 @@ def register_topic_tools(registry, store, workspace_id):
 
 
 def register_memory_tools(registry, storage_root, workspace_id, *, library=None, agent_id=None,
-                          libraries=(), run_id=None, compact_receipts=False, link_revisions=False):
+                          libraries=(), run_id=None, compact_receipts=False, link_revisions=False,
+                          guide_misses=False):
     """Expose only the host-selected libraries; keep the agent's cursor independent in each."""
     from .core.topic_workspace import TopicWorkspaceStore
 
@@ -38,7 +39,22 @@ def register_memory_tools(registry, storage_root, workspace_id, *, library=None,
         for name in names
     }
     _register_tools(registry, stores, workspace_id, default, run_id=run_id,
-                    compact_receipts=compact_receipts, link_revisions=link_revisions)
+                    compact_receipts=compact_receipts, link_revisions=link_revisions,
+                    guide_misses=guide_misses)
+
+
+def _guide_miss(result):
+    """Advise on an unproductive lookup without changing its status or evidence."""
+    if result.get("status") != "missing":
+        return result
+    return {
+        **result,
+        "next_step": (
+            "停止对同一需求换词检索。若用户已给出完整代码修改要求，"
+            "所需依据就是本轮用户原话和当前文件，接下来按要求改代码并测试。"
+            "若必须查证旧决定，先向用户澄清，获得新线索再查。"
+        ),
+    }
 
 
 def _recall_note(link_revisions, stores, workspace_id, query, version="current", clue=None):
@@ -72,9 +88,21 @@ def _recall_note(link_revisions, stores, workspace_id, query, version="current",
 
 
 def _register_tools(registry, stores, workspace_id, default, run_id=None, compact_receipts=False,
-                    link_revisions=False):
-    from keystone.policy import ToolEffect
-    from keystone.tools import ToolResult, ToolSpec
+                    link_revisions=False, guide_misses=False):
+    # Revon and a legacy Keystone can coexist in one host. ToolEffect must
+    # belong to the same runtime as the supplied registry, including subclasses.
+    if any(base.__module__ == "revon.tools" for base in type(registry).__mro__):
+        from revon.policy import ToolEffect
+        from revon.tools import ToolResult, ToolSpec
+    else:
+        try:
+            from keystone.policy import ToolEffect
+            from keystone.tools import ToolResult, ToolSpec
+        except ModuleNotFoundError as exc:
+            if exc.name not in {"keystone", "keystone.policy", "keystone.tools"}:
+                raise
+            from revon.policy import ToolEffect
+            from revon.tools import ToolResult, ToolSpec
 
     def listing(store):
         return {**store.list_topics(workspace_id), "workspace_id": workspace_id}
@@ -144,6 +172,8 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None, compac
                 params = dict(args)
                 if all_libraries:
                     result = fn(stores, workspace_id, **params)
+                    if guide_misses:
+                        result = _guide_miss(result)
                 else:
                     name = params.pop("library", default) if default is not None else None
                     if name not in stores:
@@ -167,11 +197,20 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None, compac
             "query": {"type": "string", "description": "用户给出的事件线索，旧地点或旧值也可"},
             "clue": {"type": "string", "description": "可选，用户澄清时追加的线索"},
         }
+        recall_description = (
+            "查询决定或更正首选。跨话题按来源读指定版本。found 已含完整原话，直接回答。"
+            "仅 located 需用 topic_source 展开。clarify 时询问用户。"
+        )
+        if guide_misses:
+            recall_description = (
+                "仅在任务依赖已登记的决定时，按来源读取指定版本。本轮用户给出的新需求无需查库验证。"
+                "开场登记只作历史线索。found 已含完整原话，继续原任务。仅 located 需 topic_source 展开。"
+                "clarify 时询问用户。缺少新线索不要重复查空的请求。"
+            )
         registry.register(
             ToolSpec(
                 "topic_recall",
-                "查询决定或更正首选。跨话题按来源读指定版本。found 已含完整原话，直接回答。"
-                "仅 located 需用 topic_source 展开。clarify 时询问用户。",
+                recall_description,
                 wrap(partial(_recall_note, link_revisions), all_libraries=True),
                 read_only=True,
                 schema={
