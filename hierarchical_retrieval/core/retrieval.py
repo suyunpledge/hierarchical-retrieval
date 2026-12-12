@@ -16,6 +16,7 @@ import logging
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, replace
+from functools import cached_property
 from typing import Optional
 
 import numpy as np
@@ -57,15 +58,20 @@ class HierarchicalRetrieval:
         config: Optional[HConfig] = None,
         *,
         vector_store_factory=VectorStore,
+        read_cache=None,
     ):
         self.config = config or HConfig()
         self.embedding = embedding or NomicEmbedding(self.config)
         self._ingest_lock = threading.RLock()
 
         # 三级存储
-        self.cloud_cache = CloudCache(self.embedding, self.config, vector_store_factory=vector_store_factory)
-        self.key_sentence_lib = KeySentenceLibrary(self.embedding, self.config, vector_store_factory=vector_store_factory)
-        self.topic_manager = TopicDomainManager(self.embedding, self.config, vector_store_factory=vector_store_factory)
+        self._read_cache = read_cache
+        self._store_factory = read_cache.open if read_cache is not None else vector_store_factory
+        self.cloud_cache = CloudCache(self.embedding, self.config, vector_store_factory=self._store_factory)
+        if read_cache is None:
+            # Writers and recovery must validate all indexes before the first mutation.
+            # A locked MCP reader can often answer directly from the document history.
+            _ = self.key_sentence_lib, self.topic_manager
 
         # 成功追加后检查新增向量是否会影响已有结果。generation 阻止并发检索回填旧快照。
         self._result_cache: "OrderedDict[tuple, CachedRetrieval]" = OrderedDict()
@@ -84,6 +90,15 @@ class HierarchicalRetrieval:
         self._write_began = False
         self._chapter_passages: Optional[dict[str, list[tuple[str, int, int]]]] = None
         self._user_revisions: list[tuple[float, str, str]] = []
+
+    @cached_property
+    def key_sentence_lib(self):
+        return KeySentenceLibrary(self.embedding, self.config, vector_store_factory=self._store_factory)
+
+    @cached_property
+    def topic_manager(self):
+        return TopicDomainManager(self.embedding, self.config, vector_store_factory=self._store_factory,
+                                  registry_cache=self._read_cache)
 
     # ── 检索结果缓存 ───────────────────────────────────────
 

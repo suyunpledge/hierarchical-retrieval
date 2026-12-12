@@ -84,10 +84,11 @@ def make_server(root, project, *, embedding_url=None):
                 # Query vectors survive corpus changes and have a separate budget.
                 config.embedding_cache_size = min(config.embedding_cache_size, 128)
                 if query_embedding is None or query_embedding.config != config:
-                    query_embedding = NomicEmbedding(config)
+                    # Source-backed versions and clarifications need no model or endpoint probe.
+                    query_embedding = NomicEmbedding(config, defer_probe=True)
                 embedding = query_embedding
             if existing_only and not (root / config.cloud_cache_dir / "pending_content.json").exists():
-                yield HierarchicalRetrieval(config=config, embedding=embedding, vector_store_factory=index_cache.open)
+                yield HierarchicalRetrieval(config=config, embedding=embedding, read_cache=index_cache)
             else:
                 index_cache.clear()
                 yield HierarchicalRetrieval(config=config, embedding=embedding)

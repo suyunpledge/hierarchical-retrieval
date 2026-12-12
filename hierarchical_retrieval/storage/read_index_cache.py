@@ -1,5 +1,6 @@
 """Reuse validated vector stores for MCP reads under the project's documents lock."""
 
+import copy
 import hashlib
 import threading
 import time
@@ -15,7 +16,7 @@ from .vector_store import VectorStore
 class _CachedIndex:
     identity: tuple
     file_bytes: int
-    store: VectorStore
+    store: object
 
 
 class ReadIndexCache:
@@ -70,21 +71,34 @@ class ReadIndexCache:
             if signature is None:
                 self._entries.pop(key, None)
                 return VectorStore(root_dir, dimension)
-            identity, size = signature
-            cached = self._entries.pop(key, None)
-            if cached is None or cached.identity != identity:
-                del cached
-                used = sum(entry.file_bytes for entry in self._entries.values())
-                while self._entries and (used + size > self.max_bytes or len(self._entries) >= 16):
-                    _, evicted = self._entries.popitem(last=False)
-                    used -= evicted.file_bytes
-                    del evicted
-                cached = _CachedIndex(identity, size, VectorStore(root_dir, dimension))
-            self._entries[key] = cached
-            self._deadline = time.monotonic() + self.idle_seconds
-            if self._timer is None:
-                self._schedule(self.idle_seconds)
-            return cached.store
+            return self._reuse(key, *signature, lambda: VectorStore(root_dir, dimension))
+
+    def open_registry(self, path, dimension, decode):
+        """Share decoded centroids, including the vector indexes' idle and size limits."""
+        data = path.read_bytes()
+        if len(data) > self.max_bytes or self.idle_seconds <= 0 or self.max_bytes <= 0:
+            return decode(data)
+        identity = (hashlib.sha256(data).digest(),)
+        with self._lock:
+            domains = self._reuse((path, dimension), identity, len(data), lambda: decode(data))
+        # TopicDomain is mutable. Counts and centroid changes belong to the caller.
+        return copy.deepcopy(domains)
+
+    def _reuse(self, key, identity, size, load):
+        cached = self._entries.pop(key, None)
+        if cached is None or cached.identity != identity:
+            del cached
+            used = sum(entry.file_bytes for entry in self._entries.values())
+            while self._entries and (used + size > self.max_bytes or len(self._entries) >= 16):
+                _, evicted = self._entries.popitem(last=False)
+                used -= evicted.file_bytes
+                del evicted
+            cached = _CachedIndex(identity, size, load())
+        self._entries[key] = cached
+        self._deadline = time.monotonic() + self.idle_seconds
+        if self._timer is None:
+            self._schedule(self.idle_seconds)
+        return cached.store
 
     def clear(self):
         with self._lock:

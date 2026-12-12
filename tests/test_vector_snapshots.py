@@ -165,6 +165,32 @@ def test_read_cache_evicts_by_budget_and_releases_idle_indexes(tmp_path):
     assert second() is None
 
 
+def test_registry_reuse_validates_bytes_dimension_and_mutable_copies(tmp_path):
+    path = tmp_path / "domain_registry.json"
+    path.write_bytes(b'[{"entry_count":1}]')
+    original = path.stat()
+    calls = []
+
+    def decode(data):
+        calls.append(data)
+        return json.loads(data)
+
+    cache = ReadIndexCache()
+    cache.open_registry(path, 3, decode)[0]["entry_count"] = 99
+    assert cache.open_registry(path, 3, decode)[0]["entry_count"] == 1
+    assert len(calls) == 1
+    path.write_bytes(b'[{"entry_count":2}]')
+    os.utime(path, ns=(original.st_atime_ns, original.st_mtime_ns))
+    assert cache.open_registry(path, 3, decode)[0]["entry_count"] == 2
+    cache.open_registry(path, 4, decode)
+    cache.clear()
+    cache.open_registry(path, 4, decode)
+    assert len(calls) == 4
+    path.write_bytes(b"corrupt")
+    with pytest.raises(ValueError):
+        cache.open_registry(path, 4, decode)
+
+
 def test_torn_legacy_pair_is_rejected_before_new_rows_can_be_mislabeled(tmp_path):
     legacy_pair(tmp_path, 2)
     with pytest.raises(RuntimeError, match="行数"):

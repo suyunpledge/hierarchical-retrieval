@@ -76,6 +76,7 @@ class TopicDomainManager:
         config: Optional[HConfig] = None,
         *,
         vector_store_factory=VectorStore,
+        registry_cache=None,
     ):
         self.config = config or HConfig()
         self.embedding = embedding
@@ -86,7 +87,7 @@ class TopicDomainManager:
 
         # 界域注册表
         self._domains: dict[str, TopicDomain] = {}
-        self._load_registry()
+        self._load_registry(registry_cache)
 
         # 关键句向量存储（按界域隔离）
         self._vector_stores: dict[str, VectorStore] = {}
@@ -98,24 +99,29 @@ class TopicDomainManager:
     def _registry_path(self) -> Path:
         return self._domain_dir / "domain_registry.json"
 
-    def _load_registry(self):
+    def _decode_registry(self, raw):
+        domains = {}
+        dim = self.config.embedding_dim
+        for row in json.loads(raw.decode("utf-8")):
+            domain = TopicDomain.from_dict(row)
+            # Keep old counts and names, but never compare incompatible vectors.
+            if domain.embedding is not None and domain.embedding.shape != (dim,):
+                logger.warning(
+                    "话题 [%s] 质心维度 %s 与当前模型维度 %d 不符，已停用匹配",
+                    domain.domain_id, domain.embedding.shape, dim,
+                )
+                domain.embedding = None
+            domains[domain.domain_id] = domain
+        return domains
+
+    def _load_registry(self, registry_cache=None):
         path = self._registry_path()
         if path.exists():
             try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-                dim = self.config.embedding_dim
-                for d in data:
-                    domain = TopicDomain.from_dict(d)
-                    # 更换嵌入模型（如 nomic 768 → bge-m3 1024）后旧质心维度
-                    # 不符，np.dot 会在每次 ingest/检索时抛 ValueError。
-                    # 质心置空：该域不再参与匹配，但记录与计数保留可追溯。
-                    if domain.embedding is not None and domain.embedding.shape != (dim,):
-                        logger.warning(
-                            "话题 [%s] 质心维度 %s 与当前模型维度 %d 不符，已停用匹配",
-                            domain.domain_id, domain.embedding.shape, dim,
-                        )
-                        domain.embedding = None
-                    self._domains[domain.domain_id] = domain
+                if registry_cache is None:
+                    self._domains = self._decode_registry(path.read_bytes())
+                else:
+                    self._domains = registry_cache.open_registry(path, self.config.embedding_dim, self._decode_registry)
                 logger.info("加载 %d 个话题界域", len(self._domains))
             except Exception as e:
                 logger.warning("加载话题界域注册表失败: %s", e)

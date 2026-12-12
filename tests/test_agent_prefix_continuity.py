@@ -219,3 +219,48 @@ def test_agent_keeps_existing_source_boundary_across_notes(tmp_path):
             assert previous == (head, turn.prompt_cache_key)
         previous = head, turn.prompt_cache_key
         turn.finish_tool_turn('已核对。', evidence_read=True)
+
+
+def test_stateless_replay_keeps_multiple_sources_and_latest_note_separate(tmp_path):
+    store = workspace_store(str(tmp_path))
+    for label in ("甲", "乙"):
+        store.attach_source("交接", "夜班", label + "组核验记录。" * 85, source=label)
+
+    def ask_current(question):
+        return prepare_turn(
+            TopicMode(workspace_id="交接", topic="夜班", hot_prefix=True),
+            [ChatMessage(role="system", content="核对"), ChatMessage(role="user", content=question)],
+            "test-model", str(tmp_path), 6200, prefix_scope="local",
+        )
+
+    first = ask_current("甲组负责人是谁？")
+    original, _ = first.agent_memory_parts()
+    assert len(original) == 3
+    assert "来源：甲" in original[1]["content"] and "来源：乙" in original[2]["content"]
+    first.finish_tool_turn("王阳。", evidence_read=True)
+    note = "甲组负责人更正为周安。"
+    store.add_note("交接", "夜班", note)
+    question = "甲组负责人现在是谁？"
+    turn = ask_current(question)
+    stable, ordinary = turn.agent_memory_parts()
+    assert stable == original and turn.prompt_cache_key == first.prompt_cache_key
+    assert ordinary[-1]["content"] == question
+    replay, evidence = turn.agent_memory_parts(stateless_question=question)
+    assert replay == original + ordinary[:2]
+    assert replay[-1] == {"role": "assistant", "content": "王阳。"}
+    assert evidence == [{"role": "user", "content": note}]
+    assert turn.agent_memory_parts(stateless_question="其他问法")[1][-1]["content"] == question
+    assert turn.agent_memory_parts() == (stable, ordinary)
+
+
+def test_stateless_split_preserves_folded_history_and_augmented_question():
+    from hierarchical_retrieval.topic_chat import BranchTurn
+
+    messages = [
+        {"role": "user", "content": "固定资料"},
+        {"role": "user", "content": "折叠摘要和上一问"},
+        {"role": "assistant", "content": "旧值"},
+        {"role": "user", "content": "更正为周安。\n本轮问题：\n现在是谁？"},
+    ]
+    turn = BranchTurn(messages, {"checkpoint": 5}, cache_breakpoints=[0])
+    assert turn.agent_memory_parts(stateless_question="现在是谁？") == (messages[:1], messages[1:])

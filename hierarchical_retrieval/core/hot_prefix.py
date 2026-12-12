@@ -53,21 +53,53 @@ def stable_material(built, events, system_count):
     return (("dialogue", last_edit), remembered[:12], "") if remembered else None
 
 
-def prepare(built, events, system_count, previous, profile, topic, budget, now, *, source_wire=None):
+def _attachment_marks(built, events, system_count, topic, source, history):
+    """Match only contiguous source events actually present before the current question."""
+    messages = built["messages"]
+    index = system_count
+    if index < len(messages) and messages[index]["content"] == "当前话题：" + topic:
+        index += 1
+    marks = built.get("cache_breakpoints", [])
+    size = 0
+    # Only the first document can be split into opening blocks.
+    opening_size = built.get("opening_chars", len(source))
+    while index < len(messages) - 1 and size < opening_size:
+        message = messages[index]
+        part = message["content"]
+        if message["role"] != "user" or not part or not source.startswith(part, size, opening_size):
+            return []
+        size += len(part)
+        index += 1
+    if size == len(source) and not built.get("checkpoint"):
+        for pos in range(1, len(events)):
+            event = events[pos]
+            if event["kind"] != "source" or index >= len(messages) - 1:
+                break
+            expected = (history[pos].get("wire_content") if history else None) or event["user"]
+            if messages[index] != {"role": "user", "content": expected}:
+                break
+            size += len(expected)
+            index += 1
+    if not size or (marks and marks[-1] >= index):
+        return []
+    if not marks and size < 768:
+        return []
+    # A single final boundary also covers multiple short attachments. Keep
+    # the existing subdivision of a long first document within the mark limit.
+    return [mark for mark in marks if mark < index - 1][:2] + [index - 1]
+
+
+def prepare(built, events, system_count, previous, profile, topic, budget, now, *, source_wire=None, history=None):
     if built.get("one_time_document"):
         return built, None
     # Reuse the complete opening already selected by the branch builder.
     # Verify it against the immutable attachment before promoting it.
-    marks = built.get("cache_breakpoints")
-    if marks and events and events[0]["kind"] == "source" and "scene_material" not in built:
-        opening = built["messages"][system_count:marks[-1] + 1]
-        if opening and opening[0]["content"] == "当前话题：" + topic:
-            opening = opening[1:]
-        literal = "".join(message["content"] for message in opening)
-        source_text = source_wire or events[0]["user"]
-        if literal and source_text.startswith(literal) and marks[-1] < len(built["messages"]) - 1:
+    if events and events[0]["kind"] == "source" and "scene_material" not in built:
+        source_text = (history[0].get("wire_content") if history else source_wire) or events[0]["user"]
+        marks = _attachment_marks(built, events, system_count, topic, source_text, history)
+        if marks:
             key = _hash(json.dumps([profile, "opening", _hash(source_text)], ensure_ascii=False))
-            return dict(built, topic_prefix_key=key, topic_prefix_blocks=len(marks),
+            return dict(built, topic_prefix_key=key, topic_prefix_blocks=len(marks), cache_breakpoints=marks,
                         chat_prefix_blocks=len(marks), cache_evidence_prefix_only=True), None
     material = stable_material(built, events, system_count)
     if not material:

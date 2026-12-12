@@ -38,13 +38,14 @@ class NomicEmbedding:
     --embedding 启动）或 Ollama（ollama serve），默认按地址自动探测。
     """
 
-    def __init__(self, config: Optional[HConfig] = None):
+    def __init__(self, config: Optional[HConfig] = None, *, defer_probe=False):
         self.config = config or HConfig()
         self._model = self.config.embedding_model
         self._base_url = self.config.embedding_base_url.rstrip("/")
         self._timeout = self.config.embedding_request_timeout
         self._dim = self.config.embedding_dim
-        self._backend = self._resolve_backend()
+        self._probe_lock = threading.Lock()
+        self._backend = None if defer_probe else self._resolve_backend()
 
     # ── 后端探测 ─────────────────────────────────────────────
 
@@ -77,8 +78,8 @@ class NomicEmbedding:
         return "openai"
 
     def _check_available(self):
-        """启动健康检查（兼容旧调用点；探测已在构造时完成）"""
-        if self._backend == "ollama":
+        """兼容旧调用点，按需探测后端再检查服务状态。"""
+        if self.backend == "ollama":
             try:
                 resp = requests.get(f"{self._base_url}/api/tags", timeout=5)
                 if resp.status_code == 200:
@@ -228,7 +229,7 @@ class NomicEmbedding:
     def _embed_uncached(self, text: str, strict: bool) -> np.ndarray:
         """直接请求嵌入服务（不经缓存）。"""
         try:
-            if self._backend == "ollama":
+            if self.backend == "ollama":
                 embedding = self._embed_ollama(text)
             else:
                 embedding = self._embed_openai(text)
@@ -314,4 +315,8 @@ class NomicEmbedding:
 
     @property
     def backend(self) -> str:
+        if self._backend is None:
+            with self._probe_lock:
+                if self._backend is None:
+                    self._backend = self._resolve_backend()
         return self._backend

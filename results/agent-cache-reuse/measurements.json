@@ -1,0 +1,953 @@
+{
+  "baseline": "481bc60",
+  "mimo": {
+    "before": [
+      {
+        "i": 1,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 75,
+        "tokens": 1295,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 2,
+        "topic": "东湖项目",
+        "head": 0,
+        "tail": 1727,
+        "tokens": 1392,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 3,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 179,
+        "tokens": 1337,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 4,
+        "topic": "东湖项目",
+        "head": 61,
+        "tail": 1829,
+        "tokens": 1479,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 5,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 280,
+        "tokens": 1377,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 6,
+        "topic": "东湖项目",
+        "head": 61,
+        "tail": 1930,
+        "tokens": 1523,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 7,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 379,
+        "tokens": 1414,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 8,
+        "topic": "东湖项目",
+        "head": 106,
+        "tail": 2030,
+        "tokens": 1603,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 9,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 560,
+        "tokens": 1493,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 10,
+        "topic": "东湖项目",
+        "head": 0,
+        "tail": 2210,
+        "tokens": 1590,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 11,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 666,
+        "tokens": 1535,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 12,
+        "topic": "东湖项目",
+        "head": 0,
+        "tail": 2316,
+        "tokens": 1635,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 13,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 763,
+        "tokens": 1570,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 14,
+        "topic": "东湖项目",
+        "head": 0,
+        "tail": 2414,
+        "tokens": 1675,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 15,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 866,
+        "tokens": 1614,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 16,
+        "topic": "东湖项目",
+        "head": 0,
+        "tail": 2516,
+        "tokens": 1714,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 17,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 1051,
+        "tokens": 1692,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 18,
+        "topic": "东湖项目",
+        "head": 0,
+        "tail": 2702,
+        "tokens": 1796,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 19,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 1149,
+        "tokens": 1726,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 20,
+        "topic": "东湖项目",
+        "head": 0,
+        "tail": 2800,
+        "tokens": 1834,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 21,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 1255,
+        "tokens": 1772,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 22,
+        "topic": "东湖项目",
+        "head": 151,
+        "tail": 2905,
+        "tokens": 2002,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 23,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 1350,
+        "tokens": 1809,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 24,
+        "topic": "东湖项目",
+        "head": 151,
+        "tail": 3000,
+        "tokens": 2042,
+        "hit": 0,
+        "correct": true
+      }
+    ],
+    "replay": [
+      {
+        "i": 1,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 75,
+        "tokens": 1295,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 2,
+        "topic": "东湖项目",
+        "head": 1532,
+        "tail": 76,
+        "tokens": 1349,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 3,
+        "topic": "青山项目",
+        "head": 1553,
+        "tail": 81,
+        "tokens": 1333,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 4,
+        "topic": "东湖项目",
+        "head": 1568,
+        "tail": 79,
+        "tokens": 1383,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 5,
+        "topic": "青山项目",
+        "head": 1595,
+        "tail": 77,
+        "tokens": 1369,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 6,
+        "topic": "东湖项目",
+        "head": 1608,
+        "tail": 77,
+        "tokens": 1423,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 7,
+        "topic": "青山项目",
+        "head": 1633,
+        "tail": 75,
+        "tokens": 1402,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 8,
+        "topic": "东湖项目",
+        "head": 1646,
+        "tail": 76,
+        "tokens": 1460,
+        "hit": 1280,
+        "correct": true
+      },
+      {
+        "i": 9,
+        "topic": "青山项目",
+        "head": 1669,
+        "tail": 157,
+        "tokens": 1477,
+        "hit": 1280,
+        "correct": true
+      },
+      {
+        "i": 10,
+        "topic": "东湖项目",
+        "head": 1683,
+        "tail": 156,
+        "tokens": 1531,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 11,
+        "topic": "青山项目",
+        "head": 1757,
+        "tail": 83,
+        "tokens": 1512,
+        "hit": 1280,
+        "correct": true
+      },
+      {
+        "i": 12,
+        "topic": "东湖项目",
+        "head": 1770,
+        "tail": 83,
+        "tokens": 1569,
+        "hit": 1344,
+        "correct": true
+      },
+      {
+        "i": 13,
+        "topic": "青山项目",
+        "head": 1798,
+        "tail": 76,
+        "tokens": 1543,
+        "hit": 1344,
+        "correct": true
+      },
+      {
+        "i": 14,
+        "topic": "东湖项目",
+        "head": 1811,
+        "tail": 77,
+        "tokens": 1605,
+        "hit": 1408,
+        "correct": true
+      },
+      {
+        "i": 15,
+        "topic": "青山项目",
+        "head": 1835,
+        "tail": 79,
+        "tokens": 1583,
+        "hit": 1408,
+        "correct": true
+      },
+      {
+        "i": 16,
+        "topic": "东湖项目",
+        "head": 1849,
+        "tail": 78,
+        "tokens": 1640,
+        "hit": 1472,
+        "correct": true
+      },
+      {
+        "i": 17,
+        "topic": "青山项目",
+        "head": 1872,
+        "tail": 164,
+        "tokens": 1657,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 18,
+        "topic": "东湖项目",
+        "head": 1885,
+        "tail": 165,
+        "tokens": 1718,
+        "hit": 1344,
+        "correct": true
+      },
+      {
+        "i": 19,
+        "topic": "青山项目",
+        "head": 1962,
+        "tail": 80,
+        "tokens": 1684,
+        "hit": 1280,
+        "correct": true
+      },
+      {
+        "i": 20,
+        "topic": "东湖项目",
+        "head": 1976,
+        "tail": 80,
+        "tokens": 1749,
+        "hit": 1536,
+        "correct": true
+      },
+      {
+        "i": 21,
+        "topic": "青山项目",
+        "head": 2003,
+        "tail": 82,
+        "tokens": 1726,
+        "hit": 1536,
+        "correct": true
+      },
+      {
+        "i": 22,
+        "topic": "东湖项目",
+        "head": 2017,
+        "tail": 81,
+        "tokens": 1786,
+        "hit": 1600,
+        "correct": true
+      },
+      {
+        "i": 23,
+        "topic": "青山项目",
+        "head": 2041,
+        "tail": 76,
+        "tokens": 1759,
+        "hit": 1600,
+        "correct": true
+      },
+      {
+        "i": 24,
+        "topic": "东湖项目",
+        "head": 2054,
+        "tail": 76,
+        "tokens": 1822,
+        "hit": 1600,
+        "correct": true
+      }
+    ],
+    "after": [
+      {
+        "i": 1,
+        "topic": "青山项目",
+        "head": 1518,
+        "tail": 18,
+        "tokens": 1269,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 2,
+        "topic": "东湖项目",
+        "head": 1532,
+        "tail": 18,
+        "tokens": 1321,
+        "hit": 0,
+        "correct": true
+      },
+      {
+        "i": 3,
+        "topic": "青山项目",
+        "head": 1553,
+        "tail": 23,
+        "tokens": 1306,
+        "hit": 1152,
+        "correct": true
+      },
+      {
+        "i": 4,
+        "topic": "东湖项目",
+        "head": 1568,
+        "tail": 22,
+        "tokens": 1356,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 5,
+        "topic": "青山项目",
+        "head": 1595,
+        "tail": 19,
+        "tokens": 1342,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 6,
+        "topic": "东湖项目",
+        "head": 1608,
+        "tail": 19,
+        "tokens": 1395,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 7,
+        "topic": "青山项目",
+        "head": 1633,
+        "tail": 18,
+        "tokens": 1376,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 8,
+        "topic": "东湖项目",
+        "head": 1646,
+        "tail": 18,
+        "tokens": 1432,
+        "hit": 1280,
+        "correct": true
+      },
+      {
+        "i": 9,
+        "topic": "青山项目",
+        "head": 1669,
+        "tail": 99,
+        "tokens": 1451,
+        "hit": 1280,
+        "correct": true
+      },
+      {
+        "i": 10,
+        "topic": "东湖项目",
+        "head": 1683,
+        "tail": 99,
+        "tokens": 1505,
+        "hit": 1344,
+        "correct": true
+      },
+      {
+        "i": 11,
+        "topic": "青山项目",
+        "head": 1757,
+        "tail": 25,
+        "tokens": 1485,
+        "hit": 1216,
+        "correct": true
+      },
+      {
+        "i": 12,
+        "topic": "东湖项目",
+        "head": 1770,
+        "tail": 25,
+        "tokens": 1541,
+        "hit": 1344,
+        "correct": true
+      },
+      {
+        "i": 13,
+        "topic": "青山项目",
+        "head": 1798,
+        "tail": 19,
+        "tokens": 1517,
+        "hit": 1344,
+        "correct": true
+      },
+      {
+        "i": 14,
+        "topic": "东湖项目",
+        "head": 1811,
+        "tail": 19,
+        "tokens": 1577,
+        "hit": 1280,
+        "correct": true
+      },
+      {
+        "i": 15,
+        "topic": "青山项目",
+        "head": 1835,
+        "tail": 21,
+        "tokens": 1556,
+        "hit": 1408,
+        "correct": true
+      },
+      {
+        "i": 16,
+        "topic": "东湖项目",
+        "head": 1849,
+        "tail": 21,
+        "tokens": 1613,
+        "hit": 1472,
+        "correct": true
+      },
+      {
+        "i": 17,
+        "topic": "青山项目",
+        "head": 1872,
+        "tail": 106,
+        "tokens": 1631,
+        "hit": 1408,
+        "correct": true
+      },
+      {
+        "i": 18,
+        "topic": "东湖项目",
+        "head": 1885,
+        "tail": 107,
+        "tokens": 1691,
+        "hit": 1472,
+        "correct": true
+      },
+      {
+        "i": 19,
+        "topic": "青山项目",
+        "head": 1962,
+        "tail": 23,
+        "tokens": 1658,
+        "hit": 1472,
+        "correct": true
+      },
+      {
+        "i": 20,
+        "topic": "东湖项目",
+        "head": 1976,
+        "tail": 22,
+        "tokens": 1721,
+        "hit": 1472,
+        "correct": true
+      },
+      {
+        "i": 21,
+        "topic": "青山项目",
+        "head": 2003,
+        "tail": 24,
+        "tokens": 1699,
+        "hit": 1536,
+        "correct": true
+      },
+      {
+        "i": 22,
+        "topic": "东湖项目",
+        "head": 2017,
+        "tail": 24,
+        "tokens": 1759,
+        "hit": 1600,
+        "correct": true
+      },
+      {
+        "i": 23,
+        "topic": "青山项目",
+        "head": 2041,
+        "tail": 18,
+        "tokens": 1732,
+        "hit": 1536,
+        "correct": true
+      },
+      {
+        "i": 24,
+        "topic": "东湖项目",
+        "head": 2054,
+        "tail": 18,
+        "tokens": 1794,
+        "hit": 1664,
+        "correct": true
+      }
+    ]
+  },
+  "bge_m3": {
+    "versions12": {
+      "before": [
+        {
+          "ms": 698.476,
+          "registry_ms": 320.272,
+          "model_ms": 209.87,
+          "registry": 12,
+          "decoded": 12,
+          "loads": 7,
+          "model": 2,
+          "median_ms": 43.647,
+          "correct": 12
+        },
+        {
+          "ms": 530.163,
+          "registry_ms": 226.958,
+          "model_ms": 220.001,
+          "registry": 12,
+          "decoded": 12,
+          "loads": 7,
+          "model": 2,
+          "median_ms": 21.604,
+          "correct": 12
+        },
+        {
+          "ms": 616.003,
+          "registry_ms": 256.017,
+          "model_ms": 263.725,
+          "registry": 12,
+          "decoded": 12,
+          "loads": 7,
+          "model": 2,
+          "median_ms": 25.047,
+          "correct": 12
+        }
+      ],
+      "after": [
+        {
+          "ms": 300.61,
+          "registry_ms": 20.966,
+          "model_ms": 220.906,
+          "registry": 2,
+          "decoded": 1,
+          "loads": 5,
+          "model": 2,
+          "median_ms": 1.645,
+          "correct": 12
+        },
+        {
+          "ms": 316.537,
+          "registry_ms": 21.286,
+          "model_ms": 235.451,
+          "registry": 2,
+          "decoded": 1,
+          "loads": 5,
+          "model": 2,
+          "median_ms": 1.495,
+          "correct": 12
+        },
+        {
+          "ms": 274.36,
+          "registry_ms": 21.856,
+          "model_ms": 196.683,
+          "registry": 2,
+          "decoded": 1,
+          "loads": 5,
+          "model": 2,
+          "median_ms": 1.443,
+          "correct": 12
+        }
+      ],
+      "equal_ordered_quotes": 36
+    },
+    "versions24": {
+      "before": [
+        {
+          "ms": 800.577,
+          "registry_ms": 454.646,
+          "model_ms": 235.563,
+          "registry": 24,
+          "decoded": 24,
+          "loads": 7,
+          "model": 2,
+          "median_ms": 21.477,
+          "correct": 24
+        },
+        {
+          "ms": 842.227,
+          "registry_ms": 490.013,
+          "model_ms": 235.584,
+          "registry": 24,
+          "decoded": 24,
+          "loads": 7,
+          "model": 2,
+          "median_ms": 22.69,
+          "correct": 24
+        },
+        {
+          "ms": 793.167,
+          "registry_ms": 470.584,
+          "model_ms": 207.67,
+          "registry": 24,
+          "decoded": 24,
+          "loads": 7,
+          "model": 2,
+          "median_ms": 22.0,
+          "correct": 24
+        }
+      ],
+      "after": [
+        {
+          "ms": 295.642,
+          "registry_ms": 23.359,
+          "model_ms": 195.208,
+          "registry": 4,
+          "decoded": 1,
+          "loads": 5,
+          "model": 2,
+          "median_ms": 1.46,
+          "correct": 24
+        },
+        {
+          "ms": 306.958,
+          "registry_ms": 22.982,
+          "model_ms": 210.065,
+          "registry": 4,
+          "decoded": 1,
+          "loads": 5,
+          "model": 2,
+          "median_ms": 1.371,
+          "correct": 24
+        },
+        {
+          "ms": 289.482,
+          "registry_ms": 23.637,
+          "model_ms": 193.174,
+          "registry": 4,
+          "decoded": 1,
+          "loads": 5,
+          "model": 2,
+          "median_ms": 1.316,
+          "correct": 24
+        }
+      ],
+      "equal_ordered_quotes": 72
+    },
+    "mixed12": {
+      "before": [
+        {
+          "ms": 646.657,
+          "registry_ms": 235.438,
+          "model_ms": 317.275,
+          "registry": 12,
+          "decoded": 12,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 25.753,
+          "correct": 12
+        },
+        {
+          "ms": 621.785,
+          "registry_ms": 227.722,
+          "model_ms": 302.776,
+          "registry": 12,
+          "decoded": 12,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 23.91,
+          "correct": 12
+        },
+        {
+          "ms": 639.441,
+          "registry_ms": 241.179,
+          "model_ms": 300.182,
+          "registry": 12,
+          "decoded": 12,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 24.867,
+          "correct": 12
+        }
+      ],
+      "after": [
+        {
+          "ms": 460.036,
+          "registry_ms": 63.263,
+          "model_ms": 309.547,
+          "registry": 8,
+          "decoded": 3,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 7.788,
+          "correct": 12
+        },
+        {
+          "ms": 497.043,
+          "registry_ms": 74.734,
+          "model_ms": 316.172,
+          "registry": 8,
+          "decoded": 3,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 9.927,
+          "correct": 12
+        },
+        {
+          "ms": 470.904,
+          "registry_ms": 64.977,
+          "model_ms": 318.307,
+          "registry": 8,
+          "decoded": 3,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 7.712,
+          "correct": 12
+        }
+      ],
+      "equal_ordered_quotes": 36
+    },
+    "mixed24": {
+      "before": [
+        {
+          "ms": 864.593,
+          "registry_ms": 457.678,
+          "model_ms": 285.426,
+          "registry": 24,
+          "decoded": 24,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 22.175,
+          "correct": 24
+        },
+        {
+          "ms": 886.305,
+          "registry_ms": 465.856,
+          "model_ms": 295.934,
+          "registry": 24,
+          "decoded": 24,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 22.627,
+          "correct": 24
+        },
+        {
+          "ms": 885.85,
+          "registry_ms": 467.913,
+          "model_ms": 295.37,
+          "registry": 24,
+          "decoded": 24,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 22.442,
+          "correct": 24
+        }
+      ],
+      "after": [
+        {
+          "ms": 489.149,
+          "registry_ms": 67.237,
+          "model_ms": 308.161,
+          "registry": 11,
+          "decoded": 3,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 4.874,
+          "correct": 24
+        },
+        {
+          "ms": 542.254,
+          "registry_ms": 79.308,
+          "model_ms": 332.962,
+          "registry": 11,
+          "decoded": 3,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 4.763,
+          "correct": 24
+        },
+        {
+          "ms": 502.654,
+          "registry_ms": 68.886,
+          "model_ms": 323.732,
+          "registry": 11,
+          "decoded": 3,
+          "loads": 9,
+          "model": 3,
+          "median_ms": 4.716,
+          "correct": 24
+        }
+      ],
+      "equal_ordered_quotes": 72
+    }
+  }
+}

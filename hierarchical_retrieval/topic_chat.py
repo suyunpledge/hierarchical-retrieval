@@ -69,8 +69,12 @@ class BranchTurn:
     footer_chapter: str = ""
     agent_only_prefix: Optional[list] = None
 
-    def agent_memory_parts(self, *, fixed_read=False):
-        """Split the prompt. A mandatory argument-free evidence read can skip a redundant preview."""
+    def agent_memory_parts(self, *, fixed_read=False, stateless_question=None):
+        """Split memory around tool selection.
+
+        Stateless callers sending their own question can replay completed turns
+        in their original roles. The tool must still supply fresh evidence.
+        """
         if self.agent_only_prefix is not None:
             # Assembly verified every preview line occurs in the stable leading evidence.
             # An agent still choosing a tool can use the preview. A fixed read needs only its result.
@@ -78,8 +82,18 @@ class BranchTurn:
             prefix = [] if fixed_read else self.agent_only_prefix
             return prefix, [m for m in self.messages if m["role"] not in ("system", "developer")]
         boundary = max(self.cache_breakpoints, default=-1) + 1
+        if stateless_question and boundary and self.metadata.get("checkpoint") == 0:
+            # Replay already included history in its original roles. New notes,
+            # the live question and its evidence stay after the tool call.
+            for index in range(len(self.messages) - 2, boundary - 1, -1):
+                if self.messages[index]["role"] == "assistant":
+                    boundary = index + 1
+                    break
         prefix = [m for m in self.messages[:boundary] if m["role"] not in ("system", "developer")]
         suffix = [m for m in self.messages[boundary:] if m["role"] not in ("system", "developer")]
+        if stateless_question and suffix and suffix[-1] == {"role": "user", "content": stateless_question}:
+            # Never strip a wire question containing extra grounding or instructions.
+            suffix.pop()
         return prefix, suffix
 
     def finish_tool_turn(self, answer, usage=None, *, evidence_read):
@@ -460,7 +474,7 @@ def prepare_turn(mode, incoming, model, root, budget, *, temperature=None, max_t
         built, heat_state = prepare(built, snapshot["events"], len(system), snapshot["hot_prefix"],
                                     [cache_owner, wid, topic, model, prefix_scope or cache_scope, system, budget, named],
                                     topic, budget, sent_at,
-                                    source_wire=snapshot["messages"][0].get("wire_content") if snapshot["messages"] else None)
+                                    history=snapshot["messages"])
     cache_record = None
     cache_key = None
     if reading:

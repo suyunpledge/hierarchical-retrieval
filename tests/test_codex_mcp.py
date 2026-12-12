@@ -190,6 +190,43 @@ def test_document_followup_uses_only_explicit_session_anchor(tmp_path, monkeypat
     asyncio.run(exercise())
 
 
+def test_version_only_reader_skips_the_model_probe_and_secondary_indexes(tmp_path, monkeypatch):
+    from hierarchical_retrieval.core.key_sentence import KeySentenceLibrary
+    from hierarchical_retrieval.core.topic_domain import TopicDomainManager
+
+    monkeypatch.setenv("HR_EMBED_BACKEND", "openai")
+    monkeypatch.setenv("HR_EMBED_DIM", "3")
+    monkeypatch.setattr(NomicEmbedding, "_embed_openai", lambda self, text: [1, 0, 0])
+
+    async def exercise():
+        writer = make_server(tmp_path, tmp_path)
+        for record in ("青山项目：交付文件为a.csv。", "青山项目更正：交付文件改为b.csv。"):
+            await writer.call_tool("index_document", {"text": record})
+        reader = make_server(tmp_path, tmp_path)
+        monkeypatch.setenv("HR_EMBED_BACKEND", "auto")
+        probes = []
+        monkeypatch.setattr(NomicEmbedding, "_resolve_backend", lambda self: probes.append(1) or "openai")
+
+        def unexpected(*args, **kwargs):
+            pytest.fail("a committed version does not need the secondary indexes")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(KeySentenceLibrary, "__init__", unexpected)
+            patch.setattr(TopicDomainManager, "__init__", unexpected)
+            for query, expected in [("青山项目交付文件现在是什么？", "b.csv"), ("青山项目交付文件最早是什么？", "a.csv")]:
+                result = await reader.call_tool("search_documents", {"query": query})
+                assert expected in json.loads(result[0].text)["passages"][0]["quote"]
+            reply = await reader.call_tool("search_documents", {"query": "最早是什么？"})
+            assert json.loads(reply[0].text)["status"] == "clarify"
+            assert not probes
+        for query in ("青山项目交付文件", "查找交付文件"):
+            result = await reader.call_tool("search_documents", {"query": query})
+            assert json.loads(result[0].text)["passages"]
+        assert probes == [1]
+
+    asyncio.run(exercise())
+
+
 def test_first_document_call_completes_with_stdio_open(tmp_path):
     class Embeddings(BaseHTTPRequestHandler):
         def do_POST(self):
