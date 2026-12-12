@@ -42,6 +42,8 @@ Windows 宿主默认让 OpenBLAS 使用一个线程，已有的显式线程配�
 
 无状态客户端每次自行发送本轮问题时，可调用 `head, tail = turn.agent_memory_parts(stateless_question=question)`。将 `head` 按原角色放在提问前，工具返回本次检索引文和 `tail`。连续的开场附件可共用缓存断点，已完成的问答按原顺序回放。只有与所传问题完全相同的末条用户消息才会从工具材料中省去。已有会话历史的客户端使用默认调用。[MiMo 多附件与本机检索对照](results/agent-cache-reuse/report.md)
 
+Keystone 的 `register_memory_tools` 提供只读工具 `topic_recall`。给同一事项的多次更正沿用稳定的 `source`，Agent 就能用旧地点查现行决定，或按要求核对最早版本。两位 Agent 在新话题上交替工作 56 轮，MiMo 输入缓存命中率为 92.19%，36 次查询均答对且有对应原话。压缩频繁时命中率曾降至 78.40%。[自主选工具实测、压力测试和复现步骤](results/keystone-mimo-autonomous/report.md)
+
 ## 准备本地演示环境
 
 需要 Python 3.12、Git 和正在运行的本地 Ollama。在项目根目录运行 `python -m venv .venv`。PowerShell 中用 `.\.venv\Scripts\Activate.ps1` 激活，macOS 或 Linux 用 `source .venv/bin/activate`。然后安装两个演示共用的固定版本 Keystone 并下载模型。

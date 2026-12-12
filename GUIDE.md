@@ -386,7 +386,15 @@ register_memory_tools(
 
 只绑定 `library="lab"` 并省略 `libraries`，即可复现隔离读者。每次工具调用独立选库，`topic_search` 在 `ops` 返回的 `message_id` 应交给同一库、同一话题的 `topic_source`。宿主若额外绑定 `run_id`，还能通过只读工具 `task_resume` 查询任务的选定版本与回执。
 
-用户没有点明库或话题时，Keystone Agent 可以调用 `topic_locate(query=用户的事件线索)`。工具在该 Agent 已绑定的库和当前工作区内查找原句。得到 `located` 后，用返回的库、话题和消息编号调用 `topic_source`，按展开的原话核对最新更正。得到 `clarify` 时，请用户补充能区分记录的动作、人物或物件；再次定位时可用 `clue` 传入补充线索。`missing` 表示这些线索尚未找到匹配的原句。
+多位 Agent 接力处理同一事项时，调用 `topic_note` 要沿用同一库、同一话题和稳定的 `source`。不同事项用不同来源名。每次更正请写入该事项的完整新决定，工具不会自动拼接新旧记录中的字段。
+
+例如，原先用 `source="白榆样机"` 登记了柳岸桥，后来地点变更。用户只说“柳岸桥那次现在在哪”时，可用 `topic_recall(query="柳岸桥")` 查现行原话。查第一次登记时传 `version="earliest"`。检索范围限于该 Agent 已绑定的库和当前工作区。
+
+- `found` 已含原话、库、话题、来源名、消息编号和修订号。无需重复展开。
+- `located` 返回指针。按返回的库、话题和消息编号调用 `topic_source`，长于 1,800 字符时按 `next_offset` 续读。缺少来源名的记录只能核对匹配原句，不能据此断定它是最新决定。
+- `clarify` 表示有歧义，等用户补充区别线索后通过 `clue` 追加。`missing` 表示没有找到匹配原句。`retry` 表示定位和读取之间话题发生变化，应按原线索和版本重查。
+
+只想打开命中线索的原始记录时，可以先用 `topic_locate` 定位，再用 `topic_source` 展开。不要根据话题总修订号推算消息编号。
 
 对于“刚才改成什么了”这类需要查证当前值的请求，宿主还可以启用同轮补核。在交付首答前，将本轮真实工具事件传入 `hierarchical_retrieval.keystone_grounding.read_followup(calls, user_query=本轮原问, pending_question=该用户待澄清的原问)`。若返回提示，就在同一轮再让 Agent 核对一次，把新增事件接在原事件之后。最后调用 `finish_memory_read(answer, calls)` 得到要交付和保存的回复。事件包含执行顺序、工具名、实参、成功状态与实际结果。缺少匹配的原文回执时，用户会看到澄清提问。宿主可以用 `needs_user_clue(calls)` 判断是否应为当前 Agent 保存待澄清的原问；收到新问题时，只使用与该轮相关的待澄清项。完整接线可参见[本地 Keystone 实测驱动](bench/keystone_library_driver.py)的 `--verify-reads --recover-user-clues`。
 

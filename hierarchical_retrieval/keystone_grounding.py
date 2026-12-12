@@ -40,7 +40,7 @@ def _read_state(calls):
             continue
         name = event.get("name", event.get("tool"))
         bank, topic = result.get("library"), result.get("topic")
-        if name == "topic_locate":
+        if name in ("topic_locate", "topic_recall"):
             if state == "clarify":
                 # A new Agent tool call cannot stand in for a new user-supplied clue.
                 continue
@@ -48,8 +48,28 @@ def _read_state(calls):
             pointer = None
             covered = 0
             scope_revision = result.get("topic_revision")
-            state = result.get("status", "unchecked")
-            if state == "located":
+            status = result.get("status")
+            state = status if status in ("located", "clarify", "missing") else "unchecked"
+            if status == "retry" and name == "topic_recall":
+                state = "stale"
+            elif status == "found" and name == "topic_recall":
+                mid, rev = result.get("message_id"), result.get("revision")
+                page = _page_coverage(result, args, 0)
+                if (bank and topic and result.get("source") and result.get("kind") == "note"
+                        and result.get("role") == "user" and type(mid) is int and mid > 0
+                        and type(rev) is int and type(scope_revision) is int and 0 < rev <= scope_revision
+                        and result.get("version") in ("current", "earliest")
+                        and result["version"] == args.get("version", "current")
+                        and page and page[0] == page[1] == result.get("chars")):
+                    state = "verified"
+                    pointer = (bank, topic, mid, rev)
+                    refs = {pointer}
+            elif state == "located":
+                if name == "topic_recall" and "version" in result and (
+                    result["version"] != args.get("version", "current")
+                ):
+                    state = "unchecked"
+                    continue
                 mid, rev = result.get("message_id"), result.get("revision")
                 if bank and topic and type(mid) is int and type(rev) is int:
                     pointer = (bank, topic, mid, rev)
@@ -102,15 +122,25 @@ def needs_user_clue(calls):
 
 def read_followup(calls, *, user_query=None, pending_question=None):
     """Ask the Agent for one evidence read if its proposed answer lacks a source."""
+    if not calls:
+        return (
+            "本轮还没有查证共享记忆。其他人可能已更正，请自行选择只读工具核实用户原问的版本，"
+            "根据本轮查到的原话回答。线索不唯一时请用户澄清。"
+        )
     state, pointer, covered = _read_state(calls)
     if state in ("verified", "clarify"):
         return None
+    lookup = next(
+        (e for e in reversed(calls)
+         if e.get("ok") and e.get("name", e.get("tool")) in ("topic_locate", "topic_recall")),
+        {},
+    )
+    recall = lookup.get("name", lookup.get("tool")) == "topic_recall"
+    original = lookup.get("args") or {}
+    if state == "stale" and recall:
+        return "核对时记录有改动。请沿用刚才 topic_recall 的线索和版本重新查询，按新回执回答。"
     if state == "missing":
-        lookup = next(
-            (e for e in reversed(calls) if e.get("ok") and e.get("name", e.get("tool")) == "topic_locate"),
-            None,
-        )
-        clue = (lookup.get("args") or {}).get("clue") if lookup else None
+        clue = original.get("clue")
         # A model can mistakenly copy a workspace label into the optional clue.
         # Retry only with what the user actually said. Keep the pending subject.
         if (
@@ -125,6 +155,10 @@ def read_followup(calls, *, user_query=None, pending_question=None):
         params = (
             {"query": pending_question, "clue": user_query} if pending_question else {"query": user_query}
         )
+        if recall:
+            params["version"] = original.get("version", "current")
+            args = json.dumps(params, ensure_ascii=False)
+            return f"请仅用用户原话和原请求的版本调用 topic_recall {args}。按新回执回答。"
         args = json.dumps(params, ensure_ascii=False)
         return (
             f"上次工具收到的附加线索没有出现在用户的原话里。请用这组用户原话调用 topic_locate：{args}。"

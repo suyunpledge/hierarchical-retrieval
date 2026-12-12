@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .libraries import library_root
 
+
 def keystone_workspace_id(home, workspace, session_path=None):
     """Stable across CLI starts in the same profile/project, isolated for explicit session logs."""
     paths = (home, workspace) if session_path is None else (home, workspace, session_path)
@@ -36,6 +37,31 @@ def register_memory_tools(registry, storage_root, workspace_id, *, library=None,
         for name in names
     }
     _register_tools(registry, stores, workspace_id, default, run_id=run_id)
+
+
+def _recall_note(stores, workspace_id, query, version="current", clue=None):
+    """Resolve an old clue to one named note and read the requested revision."""
+    from .core.library_routing import locate_topics
+
+    if version not in ("current", "earliest"):
+        raise ValueError("version 须为 current 或 earliest。")
+    found = locate_topics(stores, workspace_id, query, clue)
+    if found["status"] != "located":
+        return found
+    library, topic = found["library"], found["topic"]
+    item = stores[library].source_message(
+        workspace_id, topic, found["message_id"],
+        latest_note=version == "current", earliest_note=version == "earliest",
+    )
+    if found["topic_revision"] != item["topic_revision"]:
+        return {"status": "retry", "reason": "定位期间记录已更新，请重新查询。"}
+    if item["kind"] != "note" or not item["source"]:
+        # No stable subject connects this source to other revisions.
+        return {**found, "reason": "仅匹配到原始线索，缺少关联版本的来源名。"}
+    if len(item["content"]) > 1800:
+        return {**found, "message_id": item["message_id"], "revision": item["revision"], "version": version}
+    return {"status": "found", "version": version, "library": library, "topic": topic,
+            **item, "chars": len(item["content"])}
 
 
 def _register_tools(registry, stores, workspace_id, default, run_id=None):
@@ -68,7 +94,7 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
 
     def search(store, topic, query, limit=5):
         matches = store.search(workspace_id, topic, query, limit)
-        if len(stores) > 1:
+        if default is not None:
             # A fuzzy match on the object alone is misleading if the action in
             # the same query is attested only elsewhere. The scoped search
             # never reveals that other location or any of its source material.
@@ -128,19 +154,40 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
     if default is not None:
         from .core.library_routing import locate_topics
 
+        clues = {
+            "query": {"type": "string", "description": "用户给出的事件线索，旧地点或旧值也可"},
+            "clue": {"type": "string", "description": "可选，用户澄清时追加的线索"},
+        }
+        registry.register(
+            ToolSpec(
+                "topic_recall",
+                "查询决定或更正首选。跨话题按来源读指定版本。found 已含完整原话，直接回答。"
+                "仅 located 需用 topic_source 展开。clarify 时询问用户。",
+                wrap(_recall_note, all_libraries=True),
+                read_only=True,
+                schema={
+                    "type": "object",
+                    "properties": {**clues, "version": {
+                        "type": "string", "enum": ["current", "earliest"],
+                        "description": "现行或以旧线索问现在用 current（默认），最早登记用 earliest",
+                    }},
+                    "required": ["query"],
+                    "additionalProperties": False,
+                },
+            ),
+            trusted=True,
+            effect=ToolEffect.READ,
+        )
         registry.register(
             ToolSpec(
                 "topic_locate",
-                "未指定库或话题时先按用户的物件、动作、地点等线索定位。located 返回单条来源指针，"
+                "按物件、动作等线索定位原始出处。查更正和最早版本用 topic_recall。located 返回单条来源指针，"
                 "须用 topic_source 按返回的库、话题和消息编号核对原文；clarify 时问动作等区别，保留原查询用 clue 补充。",
                 wrap(locate_topics, all_libraries=True),
                 read_only=True,
                 schema={
                     "type": "object",
-                    "properties": {
-                        "query": {"type": "string", "description": "原问中的事件线索"},
-                        "clue": {"type": "string", "description": "可选，用户澄清时追加的线索"},
-                    },
+                    "properties": clues,
                     "required": ["query"],
                     "additionalProperties": False,
                 },
@@ -159,7 +206,7 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
         ),
         (
             "topic_note",
-            "在指定话题保存一条可回查的进度或更正；可新建话题，保持当前焦点。",
+            "保存原话，可新建话题。source 用事项的稳定名称，后续更正沿用同名，不同事项分别命名。",
             note,
             {"topic": text, "text": text, "source": text, "request_id": text},
             ToolEffect.WRITE,
@@ -178,7 +225,7 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
         ),
         (
             "topic_source",
-            "用话题和消息编号展开原始发言。长原文可按返回的下一偏移量继续读。",
+            "展开 located 或搜索返回的 message_id，长原文按偏移续读。",
             source,
             {
                 "topic": text,
@@ -203,8 +250,12 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None):
 
     for name, desc, fn, schema, effect in tools:
         required = [key for key in schema if key in {"topic", "query", "message_id", "text", "resource", "field"}]
+        if default is not None and name == "topic_search":
+            desc += " 话题不明或查询某版决定时先用 topic_recall。"
+        if default is not None and name == "topic_source":
+            desc += " topic_recall 返回 found 时已读完。"
         if len(stores) > 1:
-            if name in {"topic_list", "topic_search", "topic_source"}:
+            if name in {"topic_list", "topic_source"}:
                 desc += " 用户没有点明库或话题时（含补充线索的追问），先用 topic_locate 查证来源。"
             schema["library"] = {"type": "string", "enum": list(stores), "description": f"默认库 {default}"}
         registry.register(

@@ -135,6 +135,82 @@ def test_distinct_events_within_same_branch_can_require_clarification(connect):
     assert "message_id" not in result
 
 
+def test_single_library_wrong_topic_does_not_offer_a_different_item(connect):
+    reader = connect("reader", "ops")
+    writer = connect("writer", "ops")
+    note(writer, "ops", "白榆样机存放于柳岸桥。", topic="早班")
+    note(writer, "ops", "青瓷样机存放于银杏台。", topic="晚班")
+    wrong = call(reader, "topic_search", topic="早班", query="青瓷样机")
+    assert wrong["matches"] == [] and wrong["next_tool"] == "topic_locate"
+    assert "柳岸桥" not in str(wrong)
+    assert call(reader, "topic_locate", query="青瓷样机")["topic"] == "晚班"
+
+
+def test_named_recall_follows_the_same_subject_across_writers_and_topic_noise(connect):
+    from hierarchical_retrieval.keystone_grounding import finish_memory_read
+
+    a, b = connect("a", "ops"), connect("b", "ops")
+    for writer, subject, text in [
+        (a, "备件", "备件保存在山前站。"),
+        (b, "顶灯", "顶灯交接在香樟街。"),
+        (a, "顶灯", "顶灯更正为海棠桥。"),
+        (b, "顶灯", "签收地点改为秋月亭。"),
+        (a, "备件", "备件改到湖心港。"),
+    ]:
+        call(writer, "topic_note", topic="夜班", source=subject, text=text)
+    assert a["topic_recall"].read_only
+    for version, expected, mid in [("current", "秋月亭", 4), ("earliest", "香樟街", 2)]:
+        args = {"query": "海棠桥", "version": version}
+        result = call(a, "topic_recall", **args)
+        assert result["status"] == "found" and expected in result["content"]
+        assert result["message_id"] == mid and result["topic_revision"] == 5
+        event = {"name": "topic_recall", "args": args, "result": result, "ok": True}
+        assert finish_memory_read(expected, [event]) == expected
+        wrong = {**event, "args": {**args, "version": "other"}}
+        assert finish_memory_read(expected, [wrong]) != expected
+        truncated = {**event, "result": {**result, "content": expected}}
+        assert finish_memory_read(expected, [truncated]) != expected
+    assert not a["topic_recall"].handler({"query": "顶灯", "version": "other"}, None).ok
+    assert not a["topic_recall"].handler({"query": "顶灯", "library": "private"}, None).ok
+    assert call(connect("c", "lab"), "topic_recall", query="顶灯")["status"] == "missing"
+
+
+def test_recall_rechecks_topic_revision_and_never_guesses_a_scope(connect, monkeypatch):
+    from hierarchical_retrieval.core.topic_workspace import TopicWorkspaceStore
+
+    reader = connect("reader", "ops", "lab")
+    writer = connect("writer", "ops", "lab")
+    for library, item in (("ops", "顶灯"), ("lab", "管钳")):
+        call(writer, "topic_note", library=library, topic="夜班", text=item + "在雁塔交接。", source=item)
+    assert call(reader, "topic_recall", query="雁塔")["status"] == "clarify"
+    original = TopicWorkspaceStore.source_message
+
+    def racing_read(store, *args, **kwargs):
+        call(writer, "topic_note", library="ops", topic="夜班", text="顶灯改在长街交接。", source="顶灯")
+        return original(store, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(TopicWorkspaceStore, "source_message", racing_read)
+        racing = call(reader, "topic_recall", query="雁塔", clue="顶灯")
+    assert racing["status"] == "retry" and "content" not in racing
+    fresh = call(reader, "topic_recall", query="雁塔", clue="顶灯")
+    assert fresh["content"] == "顶灯改在长街交接。" and fresh["library"] == "ops"
+
+
+def test_recall_preserves_paging_and_unnamed_record_boundaries(connect):
+    reader = connect("reader", "ops")
+    note(reader, "ops", "铜铃交给路遥。")
+    note(reader, "ops", "木箱送到平安街。")
+    unnamed = call(reader, "topic_recall", query="铜铃")
+    assert unnamed["status"] == "located" and unnamed["message_id"] == 1
+    assert "content" not in unnamed
+    call(reader, "topic_note", topic="交接", source="门卡", text="门卡留在北楼。")
+    call(reader, "topic_note", topic="交接", source="门卡", text="核验记录。" * 400 + "更正为南楼。")
+    long = call(reader, "topic_recall", query="北楼")
+    assert long["status"] == "located" and long["next_tool"] == "topic_source"
+    assert long["message_id"] == 4 and "content" not in long
+
+
 def test_document_qualifier_must_match_the_entire_title_stem_or_the_note(connect):
     worker = connect("reader", "east", "west")
     note(worker, "east", "绕过木梯，读数是三格。", topic="泵房巡检")

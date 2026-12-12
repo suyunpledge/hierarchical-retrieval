@@ -535,28 +535,31 @@ class TopicWorkspaceStore:
                 return [(r["message_id"], r["revision"], frozenset(r["terms"].split()), r["source"]) for r in rows]
             return [(row["message_id"], row["revision"], frozenset(row["terms"].split())) for row in rows]
 
-    def source_message(self, workspace_id, topic, message_id, *, latest_note=False):
+    def source_message(self, workspace_id, topic, message_id, *, latest_note=False, earliest_note=False):
         workspace = _identifier(workspace_id, "workspace_id")
         topic = _identifier(topic, "topic")
         if type(message_id) is not int or message_id < 1:
             raise ValueError("message_id must be a positive integer")
+        if latest_note and earliest_note:
+            raise ValueError("choose one note version")
         with self._indexed_session(workspace, topic) as db:
-            if latest_note:
-                # The matched wording may exist only in an earlier revision. Follow
-                # just that named note's history within this same read transaction.
-                newer = db.execute(
-                    """SELECT latest.message_id FROM topic_message_refs matched
+            if latest_note or earliest_note:
+                # A clue may exist only in an intermediate edit. Follow the named
+                # note, never the most recent unrelated event on the same topic.
+                direction = "ASC" if earliest_note else "DESC"
+                selected = db.execute(
+                    f"""SELECT target.message_id FROM topic_message_refs matched
                     JOIN topic_events original USING(workspace, topic, revision)
                     JOIN topic_events edit ON edit.workspace=original.workspace AND edit.topic=original.topic
                         AND edit.source=original.source AND edit.kind='note'
-                    JOIN topic_message_refs latest ON latest.workspace=edit.workspace AND latest.topic=edit.topic
-                        AND latest.revision=edit.revision AND latest.role='user'
+                    JOIN topic_message_refs target ON target.workspace=edit.workspace AND target.topic=edit.topic
+                        AND target.revision=edit.revision AND target.role='user'
                     WHERE matched.workspace=? AND matched.topic=? AND matched.message_id=?
                         AND original.kind='note' AND original.source<>''
-                    ORDER BY edit.revision DESC LIMIT 1""", (workspace, topic, message_id),
+                    ORDER BY edit.revision {direction} LIMIT 1""", (workspace, topic, message_id),
                 ).fetchone()
-                if newer:
-                    message_id = newer["message_id"]
+                if selected:
+                    message_id = selected["message_id"]
             row = db.execute(
                 """SELECT r.message_id,r.role,r.revision,e.kind,e.source,b.revision AS topic_revision,
                 CASE WHEN r.role='assistant' THEN e.assistant WHEN e.kind='note' THEN coalesce(e.wire_content,e.user)

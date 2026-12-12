@@ -94,6 +94,27 @@ def test_genuine_user_constraint_must_not_be_removed_to_create_a_hit():
     assert read_followup([failed], user_query="窗闩", pending_question="北楼值班") is None
 
 
+def test_recall_recovery_keeps_version_and_separates_concurrent_edits_from_missing_clues():
+    args = {"query": "检查窗闩", "version": "earliest", "clue": "设备工作区"}
+    missing = event("topic_recall", args, {"status": "missing"})
+    prompt = read_followup([missing], user_query="第一次检查窗闩的记录")
+    assert "topic_recall" in prompt and "设备工作区" not in prompt
+    recovered, _ = json.JSONDecoder().raw_decode(prompt[prompt.index("{"):])
+    assert recovered == {"query": "第一次检查窗闩的记录", "version": "earliest"}
+    retry = event("topic_recall", recovered, {"status": "retry"})
+    assert "topic_recall" in read_followup([retry])
+    assert not needs_user_clue([retry])
+    assert finish_memory_read(ANSWER, [retry]) != ANSWER
+
+
+def test_recall_paged_result_must_match_the_requested_version():
+    pointer = {**locate()["result"], "version": "current"}
+    wrong = event("topic_recall", {"query": "检查窗闩", "version": "earliest"}, pointer)
+    assert finish_memory_read(ANSWER, [wrong, source()]) != ANSWER
+    right = event("topic_recall", {"query": "检查窗闩"}, pointer)
+    assert finish_memory_read(ANSWER, [right, source()]) == ANSWER
+
+
 @pytest.mark.parametrize(
     "calls",
     [
