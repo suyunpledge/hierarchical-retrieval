@@ -153,6 +153,8 @@ class TopicWorkspaceStore:
                     wire_content TEXT, source TEXT, request_id TEXT, fingerprint TEXT, finish_reason TEXT,
                     PRIMARY KEY(workspace,topic,revision), UNIQUE(workspace,request_id));
                 CREATE INDEX IF NOT EXISTS topic_recent_model_turns ON topic_events(workspace) WHERE kind='turn';
+                CREATE INDEX IF NOT EXISTS topic_named_note_revisions
+                    ON topic_events(workspace,topic,source,revision) WHERE kind='note';
                 CREATE VIEW IF NOT EXISTS topic_active_reading_focus AS
                     SELECT '' AS agent,f.* FROM topic_reading_focus f
                     WHERE NOT EXISTS (
@@ -534,6 +536,28 @@ class TopicWorkspaceStore:
             if include_sources:
                 return [(r["message_id"], r["revision"], frozenset(r["terms"].split()), r["source"]) for r in rows]
             return [(row["message_id"], row["revision"], frozenset(row["terms"].split())) for row in rows]
+
+    def is_current_note(self, workspace_id, topic, source, revision):
+        """Check an optional history anchor without fetching text or moving any cursor."""
+        if (type(revision) is not int or not 0 < revision < 2**63
+                or not isinstance(source, str) or not source.strip()):
+            return False
+        try:
+            workspace = _identifier(workspace_id, "workspace_id")
+            topic = _identifier(topic, "topic")
+            # This is only an optimization. Under contention, skip the optional
+            # opening exchange rather than delaying the new model request.
+            uri = self.path.absolute().as_uri() + "?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True, timeout=0.025)) as db:
+                row = db.execute(
+                    """SELECT revision FROM topic_events WHERE workspace=? AND topic=?
+                        AND source=? AND kind='note' AND revision>=?
+                        ORDER BY revision DESC LIMIT 1""",
+                    (workspace, topic, source, revision),
+                ).fetchone()
+            return row == (revision,)
+        except (sqlite3.Error, OSError, ValueError, TypeError):
+            return False
 
     def source_message(self, workspace_id, topic, message_id, *, latest_note=False, earliest_note=False):
         workspace = _identifier(workspace_id, "workspace_id")

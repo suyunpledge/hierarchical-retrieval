@@ -96,6 +96,264 @@ def history():
     return head, opening, past, latest
 
 
+def test_fallback_restores_only_the_whole_sent_first_read_batch_without_evicting_later_evidence():
+    from hierarchical_retrieval.revon_coding import recover_first_lookup
+
+    head, opening, past, latest = history()
+    query, piece = past[3:5]
+    finder, location = group("path", "find_files", {"pattern": "a.py"}, "src/a.py")
+    query["tool_calls"] += finder["tool_calls"]
+    first = [query, piece, location]
+    task = latest[0]
+    tail = latest[1:]
+    lost = group("middle", "read_range", {"path": "a.py"}, "code " * 2500)
+    plain = [*head, msg("user", "archive"), task, *tail]
+    old = [*head, *opening, task, *first, *lost, *tail]
+    budget = ContextBudget()
+    cap = budget.size(plain) + budget.size(first)
+
+    def restore(messages=old, result=plain, size=cap, fits=None, sent=len(old) - 2):
+        return recover_first_lookup(
+            budget, messages, result, {"本轮任务"}, sent, size, valid_tool_pairs, fits
+        )
+
+    snapshot = copy.deepcopy(old)
+    upgraded = restore()
+    assert upgraded == plain[:-2] + first + tail and valid_tool_pairs(upgraded)
+    assert restore(result=upgraded, size=cap + 4000) is upgraded
+    assert restore(size=cap - 1) is plain
+    assert restore(fits=lambda _: False) is plain
+    assert restore(sent=len(head + opening) + 3) is plain
+    assert old == snapshot
+    copied = copy.deepcopy(plain)
+    assert restore(result=copied) is copied
+    assert restore(messages=old + group("later", "topic_note", {}, "updated")) is plain
+    location["content"] = "[error] denied"
+    assert restore(size=cap + 200) is plain
+    location["content"] = "found"
+    piece["content"] = "{}"
+    assert restore() is plain
+
+
+def test_last_resort_packs_only_fresh_success_excerpts_not_errors_or_prior_messages():
+    from hierarchical_retrieval.revon_coding import recover_first_lookup, _pack_successes
+    from revon.compaction_notes import LABEL
+
+    head, opening, past, latest = history()
+    query, proof = past[3:5]
+    locate, grep = group("locate", "grep", {"root": "src"}, "src/a.py")
+    query["tool_calls"].extend(locate["tool_calls"])
+    task = latest[0]
+    batch = [query, proof, grep]
+    full = head + opening + [task, *batch, *latest[1:]]
+    write = {"tool": "write_file", "target": "test.py", "output": "wrote 500 characters to test.py"}
+    counts = dict(ok=True, count=19, error=[], checks=dict(ok=True, count=6, failures=0))
+
+    def note(**values):
+        test = {"tool": "run_tests", "output": json.dumps({**counts, **values})}
+        return (
+            "[compacted history; unverified excerpts]\n"
+            + LABEL
+            + json.dumps([write, test], separators=(",", ":"))
+        )
+
+    summary = note()
+    packed = _pack_successes(summary)
+    assert packed.count("test.py") == 1 and "tests=19 checks=6" in packed and "unverified" in packed
+    budget = ContextBudget()
+    old = [*head, msg("user", summary), *latest]
+    expected = [*head, msg("user", packed), task, *batch, *latest[1:]]
+    original = copy.deepcopy((full, old))
+
+    def recover(messages=full, proposed=old, limit=budget.size(expected), **overrides):
+        opts = dict(
+            pins={task["content"]},
+            sent=len(messages) - 2,
+            target=limit,
+            validate=valid_tool_pairs,
+            pack_successes=True,
+        )
+        return recover_first_lookup(budget, messages, proposed, **{**opts, **overrides})
+
+    assert recover() == expected and (full, old) == original
+    assert recover(pack_successes=False) is old
+    assert recover(limit=budget.size(expected) - 1) is old
+    assert recover(fits=lambda _: False) is old
+    assert recover(pins={task["content"], summary}) is old
+    assert recover(messages=[*head, msg("user", summary), *full[len(head) :]]) is old
+    prior = summary.replace("wrote 500 characters to test.py", "wrote 500 chars")
+    reference = "\nRetained outputs (unverified): a_" + "d" * 64
+    assert _pack_successes(prior + reference) == packed + reference
+    assert _pack_successes(prior + reference + "\n[error] failed") is None
+    assert _pack_successes(prior + reference[:-2]) is None
+    for text in [
+        note(error=["failure"]),
+        note(ok=False),
+        note(count=True),
+        note(checks={"ok": False}),
+        note(_retained="handle"),
+        summary + "\nextra",
+        summary.replace("test.py", "new.py", 1),
+    ]:
+        assert _pack_successes(text) is None
+    for change in [{"name": []}, {"arguments": None}]:
+        wrong = copy.deepcopy(full)
+        wrong[-5]["tool_calls"][0]["function"].update(change)
+        assert recover(messages=wrong) is old
+
+
+def test_dropped_failure_replay_never_inserts_an_obsolete_test_after_a_later_edit():
+    from bench.openclaw_feedback import recover_test_failure
+
+    head, _, _, active = history()
+    budget = ContextBudget()
+    task = active[0]
+    patch = group("edit", "write_file", {"path": "a.py", "content": "x"}, "wrote 1 characters to a.py")
+    red = group(
+        "check", "run_tests", {}, "[error] " + json.dumps(dict(ok=False, error=["a.py:3: AssertionError"]))
+    )
+    plain = head + active
+    limit = 10000
+
+    def replay(*intervening, include=True, **kw):
+        messages = [*head, task, *patch, *red, *intervening, *active[1:]]
+        opts = dict(
+            pins={"本轮任务"},
+            sent=len(messages) - 2,
+            target=limit,
+            validate=valid_tool_pairs,
+            include_edit=include,
+        )
+        return recover_test_failure(budget, messages, plain, **{**opts, **kw})
+
+    expected = [*head, task, *red, *active[1:]]
+    assert replay(include=False) == expected
+    assert replay() == [*head, task, *patch, *red, *active[1:]]
+    assert replay(target=budget.size(expected)) == expected
+    assert replay(fits=lambda _: False) is plain and replay(sent=1) is plain
+    for name in ("edit_file", "run_check", "topic_note", "unknown"):
+        assert replay(*group("later", name, {}, "ok")) is plain
+    for text in ("[error] bad", "[error] {}", "denied", '[error] {"ok":false,"error":["x"],"_retained":{}}'):
+        red[1]["content"] = text
+        assert replay() is plain
+
+
+def test_dropped_locator_preview_keeps_the_original_untrusted_handle_and_recovery_hint():
+    from hierarchical_retrieval.revon_coding import recover_first_lookup
+    from revon.artifacts import summary
+
+    head, opening, past, latest = history()
+    query, piece = past[3:5]
+    meta = {"id": "a_" + "b" * 64, "characters": 6500}
+    locator = summary(meta, "src/file.ts\n" * 600, preview=2000)
+    header = summary(meta, "").strip()
+    finder, location = group("path", "find_files", {"pattern": "*.ts"}, locator)
+    query["tool_calls"] += finder["tool_calls"]
+    first = [query, piece, location]
+    task = latest[0]
+    plain = [*head, msg("user", "archive"), *latest]
+    old = [*head, *opening, task, *first, *latest[1:]]
+    native = ContextBudget()
+    cap = native.size(plain + first) - len(locator) + len(header)
+
+    def recover():
+        return recover_first_lookup(native, old, plain, {"本轮任务"}, len(old) - 2, cap, valid_tool_pairs)
+
+    result = recover()
+    assert result[-3] == {**location, "content": header}
+    assert result[-4] is piece and result[-2:] == latest[1:]
+    assert native.size(result) == cap and location["content"] == locator
+    location["content"] = locator.replace("untrusted", "trusted")
+    assert recover() is plain
+    location["content"] = locator
+    finder["tool_calls"][0]["function"]["name"] = "read_file"
+    assert recover() is plain
+
+
+def test_preserving_evidence_only_deduplicates_exact_old_write_receipts():
+    from hierarchical_retrieval.revon_coding import _deduplicate_paths
+    from revon.compaction_notes import LABEL
+
+    path = "src/time/current.contract.test.ts"
+    head, opening, past, active = history()
+    past[1:3] = group(
+        "b", "write_file", {"path": path, "content": "x" * 600}, f"wrote 600 characters to {path}"
+    )
+    active[1:1] = past[3:5]
+    del past[3:5]
+    source = head + opening + past + active
+    original = copy.deepcopy(source)
+    native = ContextBudget()
+
+    def project(limit, protect=False, fits=None):
+        return project_coding(
+            native,
+            source,
+            head,
+            {"本轮任务"},
+            limit,
+            len(source) - 2,
+            valid_tool_pairs,
+            protect_evidence=protect,
+            layout_fits=fits,
+        )
+
+    full = project(5000)
+    assert full == project(5000, True)
+    budget = native.size(full) - 1
+    assert project(budget) is None
+    saved = project(budget, True)
+    assert native.size(saved) <= budget and valid_tool_pairs(saved)
+    assert saved[-len(active) :] == active and original == source
+    summary = saved[-len(active) - 1]["content"]
+    assert summary.count(path) == 1 and "wrote 600 chars" in summary and "old check failed" in summary
+    assert project(budget, True, lambda _: False) is None
+    assert project(native.size(saved) - 1, True) is None
+    for output in [f"wrote 600 characters to {path} (error)", "wrote 600 characters to other.ts"]:
+        line = LABEL + json.dumps(
+            [dict(tool="write_file", output=output, target=path)], separators=(",", ":")
+        )
+        assert _deduplicate_paths(line) == line
+    assert _deduplicate_paths(LABEL + "invalid") == LABEL + "invalid"
+
+
+def test_packed_writes_keep_relative_targets_failures_and_artifact_handles():
+    from hierarchical_retrieval.revon_coding import _deduplicate_paths
+    from revon.compaction_notes import LABEL
+
+    path = "src/time/code.ts"
+    artifact = "Retained outputs (unverified): a_" + "0" * 64
+    edit = dict(tool="edit_file", target=path, output=r"edited D:\work\src\time\code.ts (2 replacement(s))")
+    write = dict(tool="write_file", target="case.ts", output="wrote 1088 characters to case.ts")
+    failed = dict(tool="run_tests", output="[error] expected 3, got 5")
+
+    def note(*items):
+        return "\n".join(
+            [
+                "[compacted history; unverified excerpts]",
+                LABEL + json.dumps(items, ensure_ascii=False, separators=(",", ":")),
+                artifact,
+            ]
+        )
+
+    original = note(write, edit, failed, edit)
+    result = _deduplicate_paths(original, compact_writes=True)
+    assert len(result) < len(original)
+    lines = result.splitlines()
+    assert lines[1].startswith("Past write targets (unverified): ")
+    assert json.loads(lines[1].split(": ", 1)[1]) == [["write_file", "case.ts"], ["edit_file", path]]
+    assert json.loads(lines[2][len(LABEL) :]) == [failed, edit] and lines[-1] == artifact
+    assert _deduplicate_paths(note(failed, edit), compact_writes=True) == note(failed, edit)
+    for output in (
+        "edited other.ts (1 replacement(s))",
+        "[error] " + edit["output"],
+        "edited /other/../src/time/code.ts (1 replacement(s))",
+        "edited …/src/time/code.ts (1 replacement(s))",
+    ):
+        unrecognized = note(dict(edit, output=output))
+        assert _deduplicate_paths(unrecognized, compact_writes=True) == unrecognized
+
+
 def test_only_the_excerpt_loses_old_current_values_archive_and_active_are_exact(tmp_path):
     head, opening, past, active = history()
     full = head + opening + past + active
@@ -120,6 +378,42 @@ def test_only_the_excerpt_loses_old_current_values_archive_and_active_are_exact(
     assert "old check failed" in str(result)
     archived = json.loads(next(tmp_path.glob("*.json")).read_text("utf8"))
     assert "过期数据" in str(archived["messages"])
+
+
+def test_registration_guard_only_omits_stale_optional_turns_on_rebuild():
+    from hierarchical_retrieval.revon_budget import enable_economy
+
+    head, opening, past, active = history()
+    agent = Agent.__new__(Agent)
+    agent.compactor = ContextBudget()
+    agent.extra_system = ""
+    revisions = {("ops", "配送", "交接"): 1}
+
+    def guard(key, rev):
+        return revisions.get(key) == rev
+
+    enable_economy(agent, adaptive=False, recover_lookup=True, current_note=guard)
+    original = head + opening + past + active[:1]
+    initial = copy.deepcopy(original)
+
+    def compact(turns):
+        return agent.compactor.compact(
+            turns,
+            max_chars=1700,
+            prefix_messages=head,
+            pinned_contents=("规则", "本轮任务"),
+            sent_messages=len(turns) - 1,
+            layout_fits=lambda _: True,
+        )
+
+    assert compact(original)[:6] == head + opening
+    revisions[("ops", "配送", "交接")] = 3
+    changed = compact(original)
+    assert "开场登记" not in str(changed) and original == initial
+    assert valid_tool_pairs(changed) and changed[-1] is active[0] and changed[:2] == head
+    assert "开场登记" not in str(compact(head + past + opening + active[:1]))
+    with pytest.raises(TypeError):
+        enable_coding_memory(agent, current_note=True)
 
 
 def test_revon_preserves_native_limits_and_unrelated_tasks():

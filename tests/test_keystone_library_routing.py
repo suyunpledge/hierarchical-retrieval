@@ -32,6 +32,35 @@ def note(specs, library, text, topic="交接"):
     return call(specs, "topic_note", library=library, topic=topic, text=text)
 
 
+def test_source_and_corroborated_symbol_are_not_tied_by_a_field_label_alone(connect):
+    reader = connect("a", "north", "south")
+    writer = connect("b", "south", "north")
+    for value in (950, 1350):
+        call(writer, "topic_note", library="north", topic="命令执行", source="快速轮询",
+             text=f"快速轮询，calculateBackoffMs 新增可选参数 options，fast 为 true 时等待 {value} 毫秒。")
+    call(reader, "topic_note", topic="时间显示", source="时长", text="时长可选参数为 true 时沿用 spaced 选项。")
+    call(writer, "topic_note", topic="其他", source="显示", text="显示选项为 true 时保留单位。")
+    query = "快速轮询 calculateBackoffMs fast 选项"
+    for clues in [{}, {"clue": "可选参数，fast 为 true 时等待 950 毫秒"}]:
+        for version, revision in [("current", 2), ("earliest", 1)]:
+            result = call(reader, "topic_recall", query=query, version=version, **clues)
+            assert (result["status"], result["library"], result["revision"]) == ("found", "north", revision)
+    assert call(reader, "topic_recall", query=query, clue="选项")["status"] != "found"
+    assert call(reader, "topic_recall", query=query, clue="等待 950 毫秒和保留单位")["status"] == "clarify"
+    assert call(reader, "topic_recall", query="快速轮询 fast 选项")["status"] == "clarify"
+    assert call(reader, "topic_recall", query=query.replace("fast", "slow"))["status"] == "clarify"
+    # The same symbol in another bank may denote another decision.
+    call(writer, "topic_note", topic="其他", source="本地执行", text="本地执行 calculateBackoffMs 新增选项。")
+    assert call(reader, "topic_recall", query=query)["status"] == "clarify"
+
+
+def test_field_name_as_its_own_source_is_not_a_stop_word(connect):
+    worker = connect("a", "north")
+    call(worker, "topic_note", topic="任务", source="导出", text="导出 write_file 支持 data。")
+    call(worker, "topic_note", topic="任务", source="选项", text="选项另见系统设置。")
+    assert call(worker, "topic_recall", query="导出 write_file data 选项")["status"] == "clarify"
+
+
 def test_locates_by_source_and_follows_same_object_across_writers(connect):
     reader = connect("reader", "west", "east")
     writer = connect("writer", "east", "west")

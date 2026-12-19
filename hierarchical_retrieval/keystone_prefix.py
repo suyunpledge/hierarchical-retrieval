@@ -86,7 +86,7 @@ def _exchanges(turn):
     return receipts
 
 
-def _project(messages, prefix, pins, target, size, valid_tool_pairs):
+def _project(messages, prefix, pins, target, size, valid_tool_pairs, current_note=None):
     if not prefix or messages[: len(prefix)] != list(prefix) or not valid_tool_pairs(messages):
         return None
     turns = []
@@ -159,7 +159,18 @@ def _project(messages, prefix, pins, target, size, valid_tool_pairs):
     # Never leave an answer from a completed read detached from its receipts.
     # It becomes indistinguishable from ordinary dialogue in the next snapshot.
     last = len(turns) - 1
-    if not current and last in optional:
+    # Query the store only for exchanges that would actually fit. The summary
+    # must not scan every earlier write in a long conversation.
+    eligible = {}
+
+    def available(index):
+        if index not in eligible:
+            eligible[index] = current_note is None or all(
+                kind != "write" or current_note(key, rev) for kind, key, rev in optional[index]
+            )
+        return eligible[index]
+
+    if not current and last in optional and available(last):
         turn = turns[last]
         if size(turn) > room:
             return None
@@ -175,7 +186,7 @@ def _project(messages, prefix, pins, target, size, valid_tool_pairs):
         if not receipts or any(kind != "write" for kind, _, _ in receipts):
             break
         length = size(turns[boundary])
-        if length > opening_room:
+        if length > opening_room or not available(boundary):
             break
         head.extend(turns[boundary])
         room -= length
@@ -190,7 +201,7 @@ def _project(messages, prefix, pins, target, size, valid_tool_pairs):
             removed |= index in superseded
             continue
         extra = size(turns[index]) - size(kept.get(index, []))
-        if removed or extra > room or index < last - 1:
+        if removed or extra > room or index < last - 1 or not available(index):
             removed = True
             continue
         kept[index] = turns[index]
@@ -217,10 +228,20 @@ class _MemoryBudget:
         self.native = native
         self.valid_tool_pairs = validator
         self.coding = False
+        self.scoped_checks = False
+        self.protect_evidence = False
+        self.recover_lookup = False
+        self.pack_successes = False
+        self.current_note = None
+        self.compact_writes = False
+        self.boundary = None
+        self._boundary_limit = None
 
     @property
     def max_chars(self):
-        return self.native.max_chars
+        if self._boundary_limit is None:
+            return self.native.max_chars
+        return min(self.native.max_chars, self._boundary_limit)
 
     @max_chars.setter
     def max_chars(self, value):
@@ -238,11 +259,17 @@ class _MemoryBudget:
         return self.native.size(messages)
 
     def should_compact(self, messages):
+        if self.boundary is not None:
+            self._boundary_limit = self.boundary(messages)
+            if self._boundary_limit is not None and self.size(messages) > self.max_chars:
+                return True
         return self.native.should_compact(messages)
 
     def compact(
         self, messages, summariser=None, *, max_chars=None, pinned_contents=(), prefix_messages=(), **options
     ):
+        if max_chars is None and self._boundary_limit is not None:
+            max_chars = self.max_chars
         target = self.native.max_chars if max_chars is None else max_chars
         if summariser is None and prefix_messages and self.size(messages) > target:
             fits = options.get("layout_fits")
@@ -258,15 +285,25 @@ class _MemoryBudget:
                     options.get("sent_messages", 0),
                     self.valid_tool_pairs,
                     layout_fits=fits,
+                    scoped_checks=self.scoped_checks,
+                    protect_evidence=self.protect_evidence,
+                    compact_writes=self.compact_writes,
+                    current_note=self.current_note,
                 )
                 if mixed is not None:
                     return mixed
             result = _project(
-                messages, prefix_messages, set(pinned_contents), target, self.size, self.valid_tool_pairs
+                messages,
+                prefix_messages,
+                set(pinned_contents),
+                target,
+                self.size,
+                self.valid_tool_pairs,
+                self.current_note,
             )
             if result is not None and (fits is None or fits(result)):
                 return result
-        return self.native.compact(
+        fallback = self.native.compact(
             messages,
             summariser,
             max_chars=max_chars,
@@ -274,6 +311,21 @@ class _MemoryBudget:
             prefix_messages=prefix_messages,
             **options,
         )
+        if self.recover_lookup and prefix_messages and summariser is None and self.size(fallback) < target:
+            from .revon_coding import recover_first_lookup
+
+            return recover_first_lookup(
+                self.native,
+                messages,
+                fallback,
+                pinned_contents,
+                options.get("sent_messages", 0),
+                target,
+                self.valid_tool_pairs,
+                options.get("layout_fits"),
+                pack_successes=self.pack_successes,
+            )
+        return fallback
 
 
 def enable_memory_prefix(agent):

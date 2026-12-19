@@ -463,6 +463,129 @@ enable_coding_memory(agent)  # 在第一次 run 之前调用
 
 可从 `context_chars=6000` 开始测量。Revon 会根据路由调整预算，本次两档 4,000 和 6,000 实际对应 8,000 和 12,000 字符的压缩器上限。比较时同时看未缓存量、总输入和连续窗口，避免只按整场命中率选预算。[真实工具调用、缓存波动和复现方法](results/revon-coding/report.md)
 
+#### 按上一轮回执调整历史长度
+
+固定预算仍为默认选项。需要试动态预算时，在第一次运行前为每个 Agent 各创建一个控制器。宿主照常保存自己的对话历史，每轮结束后把同一个 Agent 的原始运行报告交回控制器，包括达到步数上限的报告。
+
+```python
+from hierarchical_retrieval.revon_budget import AdaptivePrefix
+
+budget = AdaptivePrefix(agent)
+for prompt in incoming_tasks:
+    report = agent.run(prompt, history=history)
+    budget.observe(report)
+    history.extend([
+        {"role": "user", "content": prompt},
+        {"role": "assistant", "content": report.text},
+    ])
+```
+
+控制器只看本 Agent 最近 12 笔请求，收齐 6 笔后才考虑调整。若总输入为 `P`、未命中为 `U`，在未命中数不变的假设下，移去最多 `P - 10U` 个缓存 token 还能维持 90% 命中。控制器把正的余量比例用作字符预算缩减的上限，最多缩短三分之一。本机 MiMo 路由下，12,000 字符最多降到 8,000。更小的原有上限始终有效。字符和 token 的比例会变，压缩后也可能发生额外未命中。
+
+只有宿主验证过的同一段会话才能在新任务开始时采用缩短预算。明确要求只回复一个结果的短任务默认保留原预算。工具执行中、换路由、回执不完整或缓存证据超过 60 秒时沿用 Revon 的原有判断。宿主仍可能因容量或费用限制执行压缩。用 `AdaptivePrefix(agent, hold_brief=False)` 可以单独对照短答保护的效果。
+
+可独立选择 `enable_coding_memory(agent, focused_steps=True)`，在初始化控制器前调用一次。它提示 Agent 合并独立的只读查证、减少重复搜索，给能识别的成功测试摘要标明模块和套件。只有摘要长度不增加时才替换。失败信息、当前工具回执和完整存档均沿用原文。
+
+也可以直接用 `from hierarchical_retrieval.revon_budget import enable_economy` 和 `budget = enable_economy(agent)` 替换上面的初始化。这个实验选项同时启用短简报、成功测试摘要和原话保护。用 `adaptive=False` 做同提示的固定预算对照，此时返回 `None`，无需调用 `observe`。
+
+这个选项按最近 6 个已完成任务开头连续读取的工具结果估算下一批文件的大小。只记字符数，不存第二份文件内容。最近 6 至 12 笔请求的汇总命中率超过 90%、最后一笔至少 90%，且见过实际文件读取时，按这几轮中最大的读取量预留空间。Revon 0.9.0 对热缓存最多延迟到软预算两倍再压缩，因此将软预算下调该读取量的一半，仍保留至少三分之二和 8,000 字符，且不超过宿主上限。这个规则会随工作负载和 Revon 版本改变效果。
+
+用 `enable_coding_memory(agent, protect_evidence=True)` 可在本轮材料差一点才放得下时去掉旧写入回执里重复的路径，保留原来的目标路径、错误和本轮工具组。若仍放不下，交给宿主按原策略处理。不能假设检索成功就代表原话会保留到最后一次请求。
+
+如果只想补回因为压缩而丢失的查库回执，可单独设 `enable_coding_memory(agent, recover_lookup=True)`。宿主压缩后仍有空位时，尝试放回当前任务已发送的第一组查库和目录定位结果。只接受完整查证、相同任务和原始顺序。如果之后还有读写记忆的操作，跳过恢复。优先原样保留整组。若只有已归档的搜索预览放不下，保留 Revon 给出的原始不可信产物标识和取回说明。没有空间就放弃，不挤掉已保留的读文件、测试结果或错误。
+
+#### 把价格和工具开销一起计入
+
+使用普通 MiMo-V2.6-Flash 按量价格时，可试下面的独立配置。用它替换前面 Revon 示例的工具注册和控制器初始化。每位 Agent 各有一个注册表、版本检查函数和控制器，两位同事共用同一份 `hints`。固定配置与动态配置分别使用新的 Agent，始终使用同一套工具与说明。
+
+```python
+from hierarchical_retrieval.revon_budget import enable_economy
+from hierarchical_retrieval.keystone_topics import register_memory_tools
+from hierarchical_retrieval.revon_receipts import RecentCodePaths
+
+hints = RecentCodePaths(work, storage_root, "parcel", flag_revisions=True)
+# 对每个 Agent 单独执行下面的注册及初始化
+guard = register_memory_tools(
+    registry, storage_root, "parcel", library="ops", agent_id=name,
+    compact_receipts=True, link_revisions=True, recent_paths=hints,
+    revision_guard=True,
+)
+
+# 按前文创建 CodingAgent，启用下面的组合后无需再调用 enable_coding_memory
+budget = enable_economy(
+    agent,
+    adaptive=True,         # 同提示、同证据保护的固定对照设为 False
+    price_ratio=50,        # 未缓存输入单价 / 缓存输入单价
+    maintainable=True,     # 提醒把常改参数集中为测试内独立常量
+    recover_lookup=True,
+    pack_successes=True,
+    current_note=guard,
+)
+# 每次 agent.run 之后
+hints.observe(agent, report)
+if budget is not None:
+    budget.observe(report)
+```
+
+只有知道自己账户的两种 token 单价，且比值为正整数时才填写 `price_ratio`。不同供应商、套餐或模型需按实际计费方式选择。该选项在上述 90% 余量内，按最近 6 轮有文件读取的任务估计开场读取量和模型调用数，两项都取较低的中位数。仅当这批读取预计会使上下文超过 Revon 的热缓存延迟上限时才考虑提前压缩。最近 12 笔回执中出现零命中就暂停。输入量下降至少四分之一时，用降幅和未缓存增量估算重新建立前缀的开销。增量以其他请求未缓存量的中位数为参照。按 50 倍价差，额外一个未缓存 token 要靠少发 49 个缓存 token 抵消。若预计在本轮内收不回成本，沿用原上限。这里没有假定后续还会追问，实际输出和工具选择仍可能改变总费用。
+
+#### 更正后避免重复带入旧版
+
+`revision_guard=True` 让注册函数返回只读检查函数，作用范围限本次注册的库和工作区。交给 `current_note` 后，压缩时核对准备保留的历史登记。其他 Agent 已更正同一来源、库不可读或查询超时，都会放弃这组可选登记。不会重写已发出的热前缀、删除历史或改变最早版本查询。每次需要现行要求仍应调用 `topic_recall`。在两次检查之间仍可能有并发写入，提交代码前按宿主规则复核。
+
+新版工作区初始化时给 `topic_events` 的登记记录补建按工作区、话题、来源和版本排序的索引。首次打开旧库有一次性建索引开销。后续核对只读修订号，SQLite 锁等待设为 25 毫秒。启用 `flag_revisions` 后，若上次已验证的编辑早于这条要求，回执会提示文件可能仍是旧版。启用 `recover_lookup` 和 `pack_successes` 后，压缩时还会精简可识别的成功摘要，尽量放回同一任务的原话。
+
+测试工具在首次行为检查失败、指定实现文件仍未改动时，可调用 `checked_current_quote(events, run_id=run_id, current_note=guard)`。从 `hierarchical_retrieval.revon_receipts` 导入，传入宿主记录的本轮全部已完成工具事件，不含正在执行的测试。仅在未做写入、已完整读过同一条现行原话、长度不超过 480 字符且版本仍有效时返回引文。将其作为不可信数据附在失败工具回执末尾，保留原始错误信息，不能把引文放进系统指令。返回 `None` 时由 Agent 按需要重新查证。[实测宿主示例](bench/revon_openclaw.py)
+
+#### 明确要求查证时，在写入前核实
+
+有些任务明确要求按共享库现行原话编辑文件。模型即使能从源码猜对新值，也可能漏掉查证。宿主可在这些任务的每次写入前调用下面的检查。参数来自宿主已确认的任务范围和本次运行记录。传入按时间排序的本轮全部 `tool_completed` 事件，排除正在执行的写入。
+
+```python
+from hierarchical_retrieval.revon_receipts import verified_current_read
+
+if requires_current_note and not verified_current_read(
+    completed_events, run_id=run_id, current_note=guard,
+    library="ops", topic=assigned_topic, source=assigned_source,
+):
+    raise ValueError("本次未写入。请用 topic_recall 查证指定来源的现行原话，再读文件并编辑。")
+```
+
+`guard` 来自同一次 `register_memory_tools(..., revision_guard=True)` 注册。仅接受本轮成功取回的完整现行原话，并在写入前重新核对该来源的修订号。先前对话、文件内容、摘要和最早版本都不能代替本轮查证。继续使用宿主的文件修订和权限检查。查库和文件写入不在同一个事务内，并发提交仍需按项目规则复核。
+
+[OpenClaw-CN 实测](results/revon-openclaw/report.md)中，宿主可用 `--check-handoff` 给 `latest` 或 `latest6` 组额外启用上述检查，并检查修改后的回归测试能否检出单项参数回退。这是针对明确任务约束的实验选项，普通 Revon 任务不会自动强制查库。
+
+#### 让同库同事少搜一次文件
+
+对同一进程、同一信任组、同一仓库和同一记忆工作区，初始化一次 `RecentCodePaths`。为各 Agent 分别注册自己的工具，按各自的权限读文件。每轮结束时先记录结果，再开始下一轮。
+
+```python
+from hierarchical_retrieval.keystone_topics import register_memory_tools
+from hierarchical_retrieval.revon_receipts import RecentCodePaths
+
+hints = RecentCodePaths(repo_root, storage_root, "team")
+# 以下注册步骤对每个 Agent 的独立 registry 执行一次
+register_memory_tools(
+    registry, storage_root, "team", library="ops", agent_id=agent_name,
+    compact_receipts=True, link_revisions=True, recent_paths=hints,
+)
+# 按宿主常规方式创建 Agent，并在每轮结束时执行
+report = agent.run(prompt, history=history)
+hints.observe(agent, report)
+```
+
+只有本轮完整读过单一现行来源、修改了单个文件、之后拿到成功测试回执并正常结束，才会留下定位提示。相同库、话题和来源的现行回执可附带 `prior_edits`。只记最近 64 个来源，每个最多两条相对路径，进程退出即清空。早期版本、移除或无读取权限的路径不显示。路径可能指向上一版改动，仍需在本轮读文件、核实版本、重新测试。
+
+如果任务明确指定检索目录，可在创建 Agent 之前给每个全新的内置工具注册表调用一次 `scope_code_search(registry, lambda: current_directory)`。从 `hierarchical_retrieval.revon_receipts` 导入此函数。回调返回本轮允许搜索的工作区相对目录，未限定时返回 `None`。范围过宽的 `grep`、`find_files` 请求会收到建议的 `root`，不会自动改写工具参数或放宽原有权限。仍由宿主决定能否读取和写入各个文件。
+
+若常见错误是默认从仓库根目录开始搜索，可在注册时传 `explicit_root=True`，将两个工具原本可选的 `root` 声明为必填。整段会话只改这一次，声明中没有具体目录。未限制目录时允许显式传 `.`。这会影响工具使用方式，已开始的会话请沿用原配置。
+
+查询中若明确给出独立来源名、代码标识符和末尾字段名，例如 `快速轮询 calculateBackoffMs fast 选项`，其他记录只出现“选项”时不再触发澄清。来源和标识符必须有同一条原话作为依据。其他库也出现这个符号、补充线索互相冲突或存在多条候选时，仍需按原规则区分。
+
+如果用户要求验证成功再交接，宿主可用 `revon_receipts` 的 `checked_handoff(report, module, suite="full")` 检查同一次运行内的测试回执。返回 `None` 时暂缓交接，说明未通过的检查。并发写入需另比对当前文件与实测时的版本。明确要求逐字保存却没有工具调用时，可用 `missing_note_followup(report, requested=True)` 生成一次提醒，附上用户的原请求。已有任何尝试、失败或结果不明时都不触发。用 `checked_note(report, library=bank, topic=topic, source=source, text=original)` 核验本轮唯一写入的库、话题、来源和原话。没有匹配回执时返回 `None`。这些检查只决定能否发送确认消息，宿主仍要核对业务内容。
+
+[OpenClaw-CN 双 Agent 编程实测与复现方法](results/revon-openclaw/report.md)
+
 ### 写入重试、重启与备份
 
 同一次更正重试时，请复用原来的 `request_id` 和正文。即使另一位 Agent 已写入下一版，首次写入取得的修订号和原话仍可按该请求读回。需要当前决定时应重新检索话题。若定位与读原话之间发生更正，Keystone 应重新定位，再打开新修订。

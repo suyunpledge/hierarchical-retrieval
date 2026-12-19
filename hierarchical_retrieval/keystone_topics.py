@@ -24,8 +24,12 @@ def register_topic_tools(registry, store, workspace_id):
 
 def register_memory_tools(registry, storage_root, workspace_id, *, library=None, agent_id=None,
                           libraries=(), run_id=None, compact_receipts=False, link_revisions=False,
-                          guide_misses=False):
-    """Expose only the host-selected libraries; keep the agent's cursor independent in each."""
+                          guide_misses=False, recent_paths=None, revision_guard=False):
+    """Expose only host-selected libraries, with an independent cursor per Agent.
+
+    With revision_guard=True, return a read-only predicate bound to this workspace
+    and library set. No tool, permission or message is added by this option.
+    """
     from .core.topic_workspace import TopicWorkspaceStore
 
     default = "default" if library is None else library
@@ -38,9 +42,18 @@ def register_memory_tools(registry, storage_root, workspace_id, *, library=None,
         name: TopicWorkspaceStore(library_root(storage_root, name), agent_id=agent_id)
         for name in names
     }
+    attach = recent_paths.bind(registry, storage_root, workspace_id) if recent_paths is not None else None
     _register_tools(registry, stores, workspace_id, default, run_id=run_id,
                     compact_receipts=compact_receipts, link_revisions=link_revisions,
-                    guide_misses=guide_misses)
+                    guide_misses=guide_misses, attach_paths=attach)
+    if recent_paths is not None:
+        recent_paths.link(registry)
+    if revision_guard:
+        def current(subject, revision):
+            bank, topic, source = subject
+            store = stores.get(bank)
+            return store is not None and store.is_current_note(workspace_id, topic, source, revision)
+        return current
 
 
 def _guide_miss(result):
@@ -88,7 +101,7 @@ def _recall_note(link_revisions, stores, workspace_id, query, version="current",
 
 
 def _register_tools(registry, stores, workspace_id, default, run_id=None, compact_receipts=False,
-                    link_revisions=False, guide_misses=False):
+                    link_revisions=False, guide_misses=False, attach_paths=None):
     # Revon and a legacy Keystone can coexist in one host. ToolEffect must
     # belong to the same runtime as the supplied registry, including subclasses.
     if any(base.__module__ == "revon.tools" for base in type(registry).__mro__):
@@ -166,7 +179,7 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None, compac
             "next_offset": end if end < len(content) else None,
         }
 
-    def wrap(fn, *, all_libraries=False):
+    def wrap(fn, *, all_libraries=False, recall=False):
         def invoke(args, ctx):
             try:
                 params = dict(args)
@@ -174,6 +187,8 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None, compac
                     result = fn(stores, workspace_id, **params)
                     if guide_misses:
                         result = _guide_miss(result)
+                    if recall and attach_paths is not None:
+                        result = attach_paths(result, params, ctx)
                 else:
                     name = params.pop("library", default) if default is not None else None
                     if name not in stores:
@@ -207,11 +222,13 @@ def _register_tools(registry, stores, workspace_id, default, run_id=None, compac
                 "开场登记只作历史线索。found 已含完整原话，继续原任务。仅 located 需 topic_source 展开。"
                 "clarify 时询问用户。缺少新线索不要重复查空的请求。"
             )
+        if attach_paths is not None:
+            recall_description += " prior_edits 是该来源上次修改的相对路径，仅供定位。直接读相关文件核实。"
         registry.register(
             ToolSpec(
                 "topic_recall",
                 recall_description,
-                wrap(partial(_recall_note, link_revisions), all_libraries=True),
+                wrap(partial(_recall_note, link_revisions), all_libraries=True, recall=True),
                 read_only=True,
                 schema={
                     "type": "object",

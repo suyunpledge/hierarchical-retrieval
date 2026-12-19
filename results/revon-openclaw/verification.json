@@ -1,0 +1,304 @@
+{
+  "fixed6": {
+    "ok": true,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 68,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": {
+      "eligible": 8,
+      "caught": 8,
+      "missed": [],
+      "unsupported": []
+    },
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "dynamic": {
+    "ok": true,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 70,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": {
+      "eligible": 8,
+      "caught": 8,
+      "missed": [],
+      "unsupported": []
+    },
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "guarded": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 67,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": {
+      "eligible": 8,
+      "caught": 7,
+      "missed": [
+        [
+          "formatTimeAgo",
+          2
+        ]
+      ],
+      "unsupported": []
+    },
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "focused": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 68,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 145,
+    "hidden_total": 157,
+    "hidden_modules": 3
+  },
+  "fixed4": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 66,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 141,
+    "hidden_total": 157,
+    "hidden_modules": 1
+  },
+  "paths": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 70,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 149,
+    "hidden_total": 157,
+    "hidden_modules": 3
+  },
+  "economy6": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 70,
+    "tests_ok": false,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 149,
+    "hidden_total": 157,
+    "hidden_modules": 3
+  },
+  "economy": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 70,
+    "tests_ok": false,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 148,
+    "hidden_total": 157,
+    "hidden_modules": 2
+  },
+  "t_fixed6": {
+    "ok": true,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 67,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": {
+      "eligible": 8,
+      "caught": 8,
+      "missed": [],
+      "unsupported": []
+    },
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "t_economy": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 68,
+    "tests_ok": false,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "t_priced6": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 66,
+    "tests_ok": false,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 153,
+    "hidden_total": 157,
+    "hidden_modules": 3
+  },
+  "t_priced": {
+    "ok": true,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 65,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": {
+      "eligible": 8,
+      "caught": 8,
+      "missed": [],
+      "unsupported": []
+    },
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "h_stable6": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 63,
+    "tests_ok": false,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 149,
+    "hidden_total": 157,
+    "hidden_modules": 3
+  },
+  "h_stable": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 62,
+    "tests_ok": false,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 145,
+    "hidden_total": 157,
+    "hidden_modules": 3
+  },
+  "r_latest6": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 63,
+    "tests_ok": false,
+    "negative_control": 4,
+    "mutations": null,
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "r_latest": {
+    "ok": true,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 66,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": {
+      "eligible": 8,
+      "caught": 8,
+      "missed": [],
+      "unsupported": []
+    },
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "b_latest6": {
+    "ok": true,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 64,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": {
+      "eligible": 8,
+      "caught": 8,
+      "missed": [],
+      "unsupported": []
+    },
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  },
+  "b_latest": {
+    "ok": false,
+    "tracked": 6564,
+    "changed": 4,
+    "added": 4,
+    "typecheck": true,
+    "vitest": 70,
+    "tests_ok": true,
+    "negative_control": 4,
+    "mutations": {
+      "eligible": 8,
+      "caught": 7,
+      "missed": [
+        [
+          "formatDurationCompact",
+          2
+        ]
+      ],
+      "unsupported": []
+    },
+    "hidden": 157,
+    "hidden_total": 157,
+    "hidden_modules": 4
+  }
+}

@@ -28,6 +28,42 @@ def _literal_qualifier(text):
     return bool(re.fullmatch(r"[\w-]+", text.strip()) and not re.search(r"[的和与]", text))
 
 
+def _separate_code_label(branches, query, terms, extra):
+    """A generic field label alone must not tie a named, corroborated symbol.
+
+    Only consider the explicit form 'source symbol [flags] label'. Keep the
+    original ambiguity rules if any rival shares a substantive query term or
+    adds independent evidence from a clarification.
+    """
+    words = query.split()
+    if len(words) < 3 or words[-1] not in {"选项", "参数", "函数", "方法", "接口", "模块"}:
+        return branches
+    source, label = words[0], words[-1]
+    symbols = words[1:-1]
+    if (
+        label in extra or label not in terms or label == source
+        or not TextProcessor.query_terms(source)
+        or source.casefold() in {name.casefold() for name in symbols}
+        or not all(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]+", name) for name in symbols)
+        or not any(re.search(r"[a-z][A-Z]|[a-zA-Z]_[a-zA-Z]", name) for name in symbols)
+    ):
+        return branches
+    needed = terms - {label}
+    anchors = [(key, support) for key, rows in branches.items()
+               for support, _, origin in rows if source == origin and needed <= support]
+    if len({key for key, _ in anchors}) != 1:
+        return branches
+    key = anchors[0][0]
+    for scope, rows in branches.items():
+        for support, _, origin in rows:
+            if scope == key and origin == source:
+                continue
+            if (origin in words or scope[1] == label or support & terms != {label}
+                    or not any(support - {label} <= evidence for _, evidence in anchors)):
+                return branches
+    return {key: [row for row in branches[key] if row[2] == source]}
+
+
 def locate_topics(stores, workspace, query, clue=None):
     """Require a single evidence-supported scope; never break a tie by recency or default."""
     first = _clue_text(query)
@@ -77,6 +113,7 @@ def locate_topics(stores, workspace, query, clue=None):
     if not branches:
         return {"status": "missing", "candidates": [], "reason": "没有找到能同时印证所给线索的原句。"}
 
+    branches = _separate_code_label(branches, first, first_terms, extra_terms)
     # A longer match in another event can supersede a weak partial match. When
     # two records support different clues, neither score nor branch age decides.
     patterns = {support for rows in branches.values() for support, _, _ in rows}

@@ -193,14 +193,16 @@ def grade(task, calls, runs, reply, before, after, audit):
 
 
 class Worker:
-    def __init__(self, root, project, name, client, key, options):
+    def __init__(
+        self, root, project, name, client, key, options, *, rules=RULES, file_guard=None, project_rules=False
+    ):
         self.home = root / name
         self.home.mkdir()
         _scope(self.home)
         self.trace = Wire(client, options.endpoint)
         self.history = []
         registry = project.registry()
-        register_memory_tools(
+        self.current_note = register_memory_tools(
             registry,
             root / "hr",
             "parcel",
@@ -209,6 +211,8 @@ class Worker:
             compact_receipts=True,
             link_revisions=True,
             guide_misses=options.guide_misses,
+            recent_paths=getattr(project, "recent_paths", None),
+            revision_guard=getattr(project, "revision_guard", False),
         )
         provider = Provider(
             "mimo",
@@ -231,8 +235,8 @@ class Worker:
             workspace=workspace,
             name=f"{options.tag}-{name}",
             registry=registry,
-            project_rules=False,
-            extra_system=RULES,
+            project_rules=project_rules,
+            extra_system=rules,
             router=router,
             observer=self.trace.observe,
             policy=Policy(
@@ -242,7 +246,7 @@ class Worker:
                 read_scope=ReadScope.WORKSPACE,
                 non_interactive=True,
             ),
-            file_guard=FileRevisionGuard(workspace, require_read=True, workspace_only=True),
+            file_guard=file_guard or FileRevisionGuard(workspace, require_read=True, workspace_only=True),
             limits=LoopLimits(max_steps=10, context_chars=options.context_chars),
         )
         if options.strategy == "notes":
